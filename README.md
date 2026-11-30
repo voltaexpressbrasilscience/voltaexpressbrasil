@@ -133,3 +133,4 @@ Este projeto é uma plataforma de logística que se apresenta como uma inteligen
 - adequar estilização com a aparência da lp
 
 por Volta Express Brasil - @voltaexpressbrasil
+:. Douglas A B Novato
