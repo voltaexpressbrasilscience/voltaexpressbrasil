@@ -9,6 +9,13 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // Valores falsos só para os testes: o cliente do Supabase exige URL e chave ao ser importado.
+    // Nenhum teste fala com o Supabase de verdade.
+    env: {
+      VITE_SUPABASE_URL: "http://localhost:54321",
+      VITE_SUPABASE_PUBLISHABLE_KEY: "chave-falsa-de-teste",
+      VITE_SITE_URL: "http://localhost:8080",
+    },
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
