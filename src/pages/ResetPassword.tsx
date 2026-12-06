@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Lock, CheckCircle } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Lock, CheckCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,23 +10,34 @@ import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
 import { supabase } from "@/integrations/supabase/client";
 import { mensagemErro } from "@/lib/erros";
+import { erroNoLink, estadoInicial, textoDoErro, type EstadoRecuperacao } from "@/lib/recuperacao-senha";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [isRecovery, setIsRecovery] = useState(false);
+  const [estado, setEstado] = useState<EstadoRecuperacao>("verificando");
+  // Lido na abertura: o cliente do Supabase pode limpar o hash depois.
+  const [link] = useState(() => ({ hash: window.location.hash, busca: window.location.search }));
+  const erroLink = erroNoLink(link.hash, link.busca);
 
   useEffect(() => {
-    // Listen for the PASSWORD_RECOVERY event from the auth state change
+    let ativo = true;
+    // O evento pode chegar antes ou depois do getSession(); qualquer um dos dois abre a tela.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
-        setIsRecovery(true);
-      }
+      if (event === "PASSWORD_RECOVERY" && ativo) setEstado("pronto");
     });
-    return () => subscription.unsubscribe();
-  }, []);
+    supabase.auth.getSession().then(({ data }) => {
+      if (!ativo) return;
+      const inicial = estadoInicial({ hash: link.hash, busca: link.busca, temSessao: !!data.session });
+      setEstado((atual) => (atual === "pronto" && inicial !== "invalido" ? atual : inicial));
+    });
+    return () => {
+      ativo = false;
+      subscription.unsubscribe();
+    };
+  }, [link]);
 
   const getPasswordStrength = (pw: string) => {
     let score = 0;
@@ -74,6 +85,23 @@ const ResetPassword = () => {
             <p className="text-sm text-muted-foreground">Crie uma nova senha para sua conta</p>
           </CardHeader>
           <CardContent>
+            {estado === "verificando" && (
+              <p className="text-center text-sm text-muted-foreground" role="status">
+                Conferindo o link...
+              </p>
+            )}
+            {estado === "invalido" && (
+              <div className="space-y-4" data-testid="link-invalido">
+                <p className="flex items-start gap-2 text-sm text-destructive" role="alert">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>Link vencido ou inválido. {textoDoErro(erroLink)} Peça um novo link para criar a senha.</span>
+                </p>
+                <Link to="/esqueci-senha" className="block">
+                  <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90">Pedir novo link</Button>
+                </Link>
+              </div>
+            )}
+            {estado === "pronto" && (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <Label>Nova Senha</Label>
@@ -149,6 +177,7 @@ const ResetPassword = () => {
                 {loading ? "Redefinindo..." : "Redefinir senha"}
               </Button>
             </form>
+            )}
           </CardContent>
         </Card>
       </main>

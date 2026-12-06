@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
 import { supabase } from "@/integrations/supabase/client";
+import { urlDoSite } from "@/lib/site-url";
 import { mensagemErro } from "@/lib/erros";
 import { PERSONAS, personaDoSlug, type CodigoPersona } from "@/lib/personas";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
@@ -56,7 +57,7 @@ const CadastroPage = () => {
       email,
       password,
       options: {
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: urlDoSite("/"),
         data: {
           nome: nome.trim(),
           tipo_usuario: tipoUsuario,

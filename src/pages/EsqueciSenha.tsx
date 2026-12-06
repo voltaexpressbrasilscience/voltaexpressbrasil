@@ -11,6 +11,7 @@ import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
 import { supabase } from "@/integrations/supabase/client";
 import { mensagemErro } from "@/lib/erros";
+import { urlDoSite } from "@/lib/site-url";
 
 const EsqueciSenha = () => {
   const [email, setEmail] = useState("");
@@ -21,7 +22,7 @@ const EsqueciSenha = () => {
     e.preventDefault();
     setLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: "https://voltaexpress.com.br/reset-password",
+      redirectTo: urlDoSite("/reset-password"),
     });
     setLoading(false);
     if (error) {
