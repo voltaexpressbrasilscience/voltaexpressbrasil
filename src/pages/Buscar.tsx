@@ -2,7 +2,7 @@
  * Buscar.tsx — "Oportunidades": todos os anúncios ativos, em lista ou no mapa (v3, M6).
  */
 import { lazy, Suspense, useState, useEffect } from "react";
-import { Search as SearchIcon, Loader2, ArrowUpDown, List, Map as MapIcon } from "lucide-react";
+import { Search as SearchIcon, Loader2, ArrowUpDown, List, Map as MapIcon, AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { tiposVeiculo, tiposCarroceria, estados } from "@/lib/catalogos";
 import { buscarAnuncios, type AnuncioCompleto } from "@/lib/anuncio-service";
+import { mensagemErro } from "@/lib/erros";
 
 const MapaOportunidades = lazy(() => import("@/components/MapaOportunidades"));
 
@@ -31,13 +32,29 @@ const BuscarPage = () => {
   const [anuncios, setAnuncios] = useState<AnuncioCompleto[]>([]);
   const [loading, setLoading] = useState(true);
   const [visao, setVisao] = useState<"lista" | "mapa">("lista");
+  // Erro de rede ou do banco não pode virar "nenhum anúncio": a pessoa precisa saber que falhou (P-06).
+  const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
+    let ativo = true;
+    setLoading(true);
+    setErro(null);
     buscarAnuncios()
-      .then(setAnuncios)
-      .catch((err) => console.error("Erro ao buscar anúncios:", err))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((lista) => {
+        if (ativo) setAnuncios(lista);
+      })
+      .catch((err) => {
+        console.error("Erro ao buscar anúncios:", err);
+        if (ativo) setErro(mensagemErro(err, "Não foi possível carregar os anúncios agora."));
+      })
+      .finally(() => {
+        if (ativo) setLoading(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa]);
 
   const filtered = anuncios.filter((a) => {
     if (filters.tipoAnuncio !== "all" && a.tipo_anuncio !== filters.tipoAnuncio) return false;
@@ -100,6 +117,16 @@ const BuscarPage = () => {
               {loading ? (
                 <div className="flex items-center justify-center py-16">
                   <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : erro ? (
+                <div role="alert" className="flex flex-col items-center justify-center rounded-lg border border-destructive/40 bg-card px-4 py-16 text-center">
+                  <AlertTriangle className="mb-4 h-12 w-12 text-destructive" aria-hidden="true" />
+                  <p className="text-lg font-medium text-foreground">Não conseguimos carregar os anúncios</p>
+                  <p className="mb-6 text-sm text-muted-foreground">{erro}</p>
+                  <Button type="button" onClick={() => setTentativa((n) => n + 1)}>
+                    <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Tentar de novo
+                  </Button>
                 </div>
               ) : (
                 <>
