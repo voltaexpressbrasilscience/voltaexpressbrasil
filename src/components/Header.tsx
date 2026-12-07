@@ -24,7 +24,7 @@ const Header = () => {
     <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-xl">
       <div className="container flex h-16 items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <img src={logo} alt="Volta Express — página inicial" className="h-14 w-auto" width={56} height={56} />
+          <img src={logo} alt="Volta Express — página inicial" className="h-14 w-auto" width={84} height={56} />
         </Link>
 
         {/* Desktop nav */}
