@@ -43,6 +43,7 @@ export default {
         accent: {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
+          texto: "hsl(var(--accent-texto))",
         },
         whatsapp: {
           DEFAULT: "hsl(var(--whatsapp))",
@@ -56,6 +57,7 @@ export default {
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
+          texto: "hsl(var(--success-texto))",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",

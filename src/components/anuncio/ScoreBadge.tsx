@@ -5,8 +5,8 @@ import { faixaScore } from "@/lib/matching-service";
 import { cn } from "@/lib/utils";
 
 const TONS = {
-  alto: "bg-success/15 text-success border-success/30",
-  medio: "bg-accent/10 text-accent border-accent/30",
+  alto: "bg-success/15 text-success-texto border-success/30",
+  medio: "bg-accent/10 text-accent-texto border-accent/30",
   baixo: "bg-muted text-muted-foreground border-border",
 } as const;
 

@@ -83,7 +83,7 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
               </Badge>
             )}
             {anuncio.frete_retorno && (
-              <Badge className="gap-1 bg-success/15 text-success hover:bg-success/15">
+              <Badge className="gap-1 bg-success/15 text-success-texto hover:bg-success/15">
                 <Repeat className="h-3 w-3" aria-hidden="true" />Frete de retorno
               </Badge>
             )}
