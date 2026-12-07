@@ -70,7 +70,7 @@ const LoginPage = () => {
               <div>
                 <div className="flex items-center justify-between">
                   <Label htmlFor="login-senha">Senha</Label>
-                  <Link to="/esqueci-senha" className="text-xs text-accent hover:underline">
+                  <Link to="/esqueci-senha" className="text-xs text-accent-texto hover:underline">
                     Esqueci minha senha
                   </Link>
                 </div>
@@ -92,7 +92,6 @@ const LoginPage = () => {
                     type="button"
                     className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
-                    aria-pressed={mostrarSenha}
                     onClick={() => setMostrarSenha((v) => !v)}
                   >
                     {mostrarSenha ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -111,7 +110,7 @@ const LoginPage = () => {
             </form>
             <p className="mt-6 text-center text-sm text-muted-foreground">
               Não tem conta?{" "}
-              <Link to="/cadastro" className="font-medium text-accent hover:underline">
+              <Link to="/cadastro" className="font-medium text-accent-texto hover:underline">
                 Cadastre-se
               </Link>
             </p>

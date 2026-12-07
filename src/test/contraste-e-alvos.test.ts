@@ -53,9 +53,20 @@ describe.each([
     expect(contraste(t("success-texto"), sobre(t("success"), t("card"), 0.15))).toBeGreaterThanOrEqual(4.5);
     expect(contraste(t("accent-texto"), sobre(t("accent"), t("card"), 0.1))).toBeGreaterThanOrEqual(4.5);
   });
+
+  it("o laranja como texto (valor do anúncio, links) tem pelo menos 4,5:1 com o cartão e o fundo", () => {
+    expect(contraste(t("accent-texto"), t("card"))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(t("accent-texto"), t("background"))).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 describe("alvos de toque no celular (P38)", () => {
+  it("o select e o input-otp também têm 44 px no celular", () => {
+    for (const f of ["select", "input-otp"]) {
+      expect(readFileSync(resolve(__dirname, `../components/ui/${f}.tsx`), "utf8")).toContain("max-md:h-11");
+    }
+  });
+
   it.each(["default", "sm", "icon"] as const)("o botão %s tem 44 px abaixo de 768 px", (size) => {
     expect(buttonVariants({ size })).toContain("max-md:h-11");
   });

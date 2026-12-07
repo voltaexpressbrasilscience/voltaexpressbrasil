@@ -133,6 +133,7 @@ const CadastroPage = () => {
                         type="button"
                         role="radio"
                         aria-checked={ativo}
+                        aria-describedby={erros.persona ? "persona-erro" : undefined}
                         onClick={() => setTipoUsuario(codigo)}
                         className={`flex min-h-24 flex-col items-start gap-1 rounded-lg border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                           ativo ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
@@ -207,7 +208,6 @@ const CadastroPage = () => {
                     type="button"
                     className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
-                    aria-pressed={mostrarSenha}
                     onClick={() => setMostrarSenha((v) => !v)}
                   >
                     {mostrarSenha ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Mail, ArrowLeft, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,12 @@ const EsqueciSenha = () => {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [erro, setErro] = useState("");
+  const confirmacaoRef = useRef<HTMLDivElement>(null);
+
+  // R19: depois do envio, o foco vai à confirmação; sem isso ele cai no body e o leitor pode ficar em silêncio.
+  useEffect(() => {
+    if (sent) confirmacaoRef.current?.focus();
+  }, [sent]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,7 +56,7 @@ const EsqueciSenha = () => {
           <CardContent>
             {sent ? (
               <div className="space-y-4">
-                <Alert role="status" className="border-green-300 bg-green-50">
+                <Alert ref={confirmacaoRef} tabIndex={-1} role="status" className="border-green-300 bg-green-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <CheckCircle className="h-4 w-4 text-green-600" aria-hidden="true" />
                   <AlertDescription className="text-green-800">
                     E-mail enviado com sucesso! Verifique sua caixa de entrada (e a pasta de spam) para redefinir sua senha.

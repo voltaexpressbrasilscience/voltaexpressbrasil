@@ -126,7 +126,7 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
             {anuncio.valor_sugerido != null && (
               <div className="rounded-lg border border-border p-3">
                 <p className="text-xs text-muted-foreground">Valor anunciado</p>
-                <p className="font-mono text-lg font-bold tabular-nums text-accent">{formatarReais(anuncio.valor_sugerido)}</p>
+                <p className="font-mono text-lg font-bold tabular-nums text-accent-texto">{formatarReais(anuncio.valor_sugerido)}</p>
               </div>
             )}
             {valorReferencia != null && (

@@ -35,7 +35,10 @@ describe("Login acessível", () => {
     const botao = screen.getByRole("button", { name: "Mostrar senha" });
     fireEvent.click(botao);
     expect(screen.getByLabelText("Senha")).toHaveAttribute("type", "text");
-    expect(screen.getByRole("button", { name: "Ocultar senha" })).toHaveAttribute("aria-pressed", "true");
+    // R19: só o rótulo troca; sem aria-pressed junto, para não anunciar duas vezes.
+    const ocultar = screen.getByRole("button", { name: "Ocultar senha" });
+    expect(ocultar).not.toHaveAttribute("aria-pressed");
+    expect(screen.getByRole("link", { name: "Esqueci minha senha" })).toHaveClass("text-accent-texto");
   });
 
   it("erro de login aparece no formulário, marca os campos e devolve o foco ao e-mail", async () => {

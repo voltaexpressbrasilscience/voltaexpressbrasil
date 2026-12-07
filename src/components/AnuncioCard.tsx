@@ -112,7 +112,7 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
               {anuncio.valor_sugerido != null && (
                 <div className="shrink-0 text-right">
                   <p className="text-xs text-muted-foreground">Valor</p>
-                  <p className="font-mono text-lg font-bold tabular-nums text-accent">
+                  <p className="font-mono text-lg font-bold tabular-nums text-accent-texto">
                     {formatarReais(anuncio.valor_sugerido)}
                   </p>
                 </div>

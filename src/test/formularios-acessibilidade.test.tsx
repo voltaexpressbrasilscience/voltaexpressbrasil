@@ -40,6 +40,7 @@ describe("Cadastro acessível", () => {
     expect(screen.getByText("Escolha se você tem caminhão ou tem carga.")).toBeInTheDocument();
     expect(screen.getByRole("radiogroup")).toHaveAttribute("aria-describedby", "persona-erro");
     expect(screen.getAllByRole("radio")[0]).toHaveFocus();
+    for (const radio of screen.getAllByRole("radio")) expect(radio).toHaveAttribute("aria-describedby", "persona-erro");
     expect(signUp).not.toHaveBeenCalled();
   });
 
@@ -91,5 +92,6 @@ describe("Esqueci a senha acessível", () => {
     const link = await screen.findByRole("link", { name: /voltar para o login/i });
     expect(link.querySelector("button")).toBeNull();
     expect(screen.getByRole("status")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("status")).toHaveFocus());
   });
 });
