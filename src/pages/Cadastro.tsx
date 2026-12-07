@@ -7,7 +7,7 @@
  */
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { UserPlus, Mail, Lock, User, Phone, FileText, Building2, Truck, Package } from "lucide-react";
+import { UserPlus, Mail, Lock, User, Phone, FileText, Building2, Truck, Package, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,19 @@ import { PERSONAS, personaDoSlug, type CodigoPersona } from "@/lib/personas";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
 import { erroDocumentos, soDigitos, whatsappParaGravar } from "@/lib/documentos";
 
+type Campo = "persona" | "cpf" | "cnpj" | "telefone" | "aceite";
+// Ordem do formulário: o foco vai ao primeiro campo com erro.
+const ORDEM: Campo[] = ["persona", "cpf", "cnpj", "telefone", "aceite"];
+const ALVO: Record<Campo, string> = { persona: "persona-C", cpf: "cpf", cnpj: "cnpj", telefone: "telefone", aceite: "aceite" };
+
+/* Mensagem de erro embaixo do campo, lida pelo leitor de tela junto com o campo (P35). */
+const ErroCampo = ({ id, texto }: { id: string; texto?: string }) =>
+  texto ? (
+    <p id={id} className="mt-1 text-sm font-medium text-destructive">
+      {texto}
+    </p>
+  ) : null;
+
 const CadastroPage = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -35,20 +48,31 @@ const CadastroPage = () => {
   const [password, setPassword] = useState("");
   const [aceite, setAceite] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [erros, setErros] = useState<Partial<Record<Campo, string>>>({});
+  const [erroGeral, setErroGeral] = useState("");
+
+  const marcar = (campo: Campo, extra?: string) => ({
+    "aria-invalid": erros[campo] ? true : undefined,
+    "aria-describedby": [erros[campo] ? `${campo}-erro` : null, extra].filter(Boolean).join(" ") || undefined,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tipoUsuario) {
-      toast.error("Escolha se você tem caminhão ou tem carga.");
-      return;
-    }
-    const erro = erroDocumentos({ cpf, cnpj, whatsapp: telefone });
-    if (erro) {
-      toast.error(erro);
-      return;
-    }
-    if (!aceite) {
-      toast.error("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.");
+    setErroGeral("");
+    const novos: Partial<Record<Campo, string>> = {};
+    if (!tipoUsuario) novos.persona = "Escolha se você tem caminhão ou tem carga.";
+    const eCpf = erroDocumentos({ cpf });
+    if (eCpf) novos.cpf = eCpf;
+    const eCnpj = erroDocumentos({ cnpj });
+    if (eCnpj) novos.cnpj = eCnpj;
+    const eTel = erroDocumentos({ whatsapp: telefone });
+    if (eTel) novos.telefone = eTel;
+    if (!aceite) novos.aceite = "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.";
+    setErros(novos);
+    const primeiro = ORDEM.find((c) => novos[c]);
+    if (primeiro) {
+      document.getElementById(ALVO[primeiro])?.focus();
       return;
     }
     setLoading(true);
@@ -74,7 +98,7 @@ const CadastroPage = () => {
 
     setLoading(false);
     if (error) {
-      toast.error("Não foi possível criar a conta", { description: mensagemErro(error) });
+      setErroGeral(mensagemErro(error));
       return;
     }
 
@@ -97,7 +121,7 @@ const CadastroPage = () => {
             <form onSubmit={handleSubmit} className="space-y-5">
               <fieldset>
                 <legend className="text-sm font-medium">Como você vai usar a Volta Express?</legend>
-                <div className="mt-2 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-required="true">
+                <div className="mt-2 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-required="true" {...marcar("persona")}>
                   {(Object.keys(PERSONAS) as CodigoPersona[]).map((codigo) => {
                     const persona = PERSONAS[codigo];
                     const Icone = codigo === "C" ? Truck : Package;
@@ -105,6 +129,7 @@ const CadastroPage = () => {
                     return (
                       <button
                         key={codigo}
+                        id={`persona-${codigo}`}
                         type="button"
                         role="radio"
                         aria-checked={ativo}
@@ -122,6 +147,7 @@ const CadastroPage = () => {
                     );
                   })}
                 </div>
+                <ErroCampo id="persona-erro" texto={erros.persona} />
                 <p className="mt-2 text-xs text-muted-foreground">
                   Qualquer conta pode anunciar caminhão ou carga. A escolha só define a tela que abre primeiro.
                 </p>
@@ -140,8 +166,9 @@ const CadastroPage = () => {
                   <Label htmlFor="cpf">CPF</Label>
                   <div className="relative mt-1">
                     <FileText className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    <Input id="cpf" inputMode="numeric" placeholder="000.000.000-00" className="pl-10" required value={cpf} onChange={(e) => setCpf(e.target.value)} />
+                    <Input id="cpf" inputMode="numeric" placeholder="000.000.000-00" className="pl-10" required value={cpf} onChange={(e) => setCpf(e.target.value)} {...marcar("cpf")} />
                   </div>
+                  <ErroCampo id="cpf-erro" texto={erros.cpf} />
                 </div>
                 <div>
                   <Label htmlFor="cnpj">
@@ -149,8 +176,9 @@ const CadastroPage = () => {
                   </Label>
                   <div className="relative mt-1">
                     <Building2 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    <Input id="cnpj" inputMode="numeric" placeholder="00.000.000/0000-00" className="pl-10" value={cnpj} onChange={(e) => setCnpj(e.target.value)} />
+                    <Input id="cnpj" inputMode="numeric" placeholder="00.000.000/0000-00" className="pl-10" value={cnpj} onChange={(e) => setCnpj(e.target.value)} {...marcar("cnpj")} />
                   </div>
+                  <ErroCampo id="cnpj-erro" texto={erros.cnpj} />
                 </div>
               </div>
 
@@ -165,20 +193,30 @@ const CadastroPage = () => {
                 <Label htmlFor="telefone">WhatsApp com DDD</Label>
                 <div className="relative mt-1">
                   <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                  <Input id="telefone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(32) 98888-7777" className="pl-10" required value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+                  <Input id="telefone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(32) 98888-7777" className="pl-10" required value={telefone} onChange={(e) => setTelefone(e.target.value)} {...marcar("telefone", "telefone-dica")} />
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">Só aparece para quem clicar em "Tenho interesse" no seu anúncio.</p>
+                <ErroCampo id="telefone-erro" texto={erros.telefone} />
+                <p id="telefone-dica" className="mt-1 text-xs text-muted-foreground">Só aparece para quem clicar em "Tenho interesse" no seu anúncio.</p>
               </div>
               <div>
                 <Label htmlFor="senha">Senha</Label>
                 <div className="relative mt-1">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                  <Input id="senha" type="password" autoComplete="new-password" placeholder="Mínimo de 6 caracteres" className="pl-10" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <Input id="senha" type={mostrarSenha ? "text" : "password"} autoComplete="new-password" placeholder="Mínimo de 6 caracteres" className="pl-10 pr-12" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <button
+                    type="button"
+                    className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                    aria-pressed={mostrarSenha}
+                    onClick={() => setMostrarSenha((v) => !v)}
+                  >
+                    {mostrarSenha ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                  </button>
                 </div>
               </div>
 
               <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-3">
-                <Checkbox id="aceite" checked={aceite} onCheckedChange={(v) => setAceite(v === true)} className="mt-0.5" aria-required="true" />
+                <Checkbox id="aceite" checked={aceite} onCheckedChange={(v) => setAceite(v === true)} className="mt-0.5" aria-required="true" {...marcar("aceite")} />
                 <Label htmlFor="aceite" className="text-sm font-normal leading-snug">
                   Li e aceito os{" "}
                   <Link to="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">
@@ -191,6 +229,13 @@ const CadastroPage = () => {
                   , que explicam as regras da plataforma e quais dados a Volta Express usa e para quê.
                 </Label>
               </div>
+
+              <ErroCampo id="aceite-erro" texto={erros.aceite} />
+              {erroGeral && (
+                <p role="alert" className="text-sm font-medium text-destructive">
+                  Não foi possível criar a conta. {erroGeral}
+                </p>
+              )}
 
               <Button type="submit" disabled={loading} className="min-h-11 w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
