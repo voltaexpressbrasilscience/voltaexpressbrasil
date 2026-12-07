@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LogIn, Mail, Lock } from "lucide-react";
+import { LogIn, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,14 +16,20 @@ const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [erro, setErro] = useState("");
+  const emailRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setErro("");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
-      toast.error("Não foi possível entrar", { description: mensagemErro(error) });
+      // O erro fica embaixo do formulário e o foco volta ao e-mail (P35).
+      setErro(mensagemErro(error));
+      emailRef.current?.focus();
     } else {
       toast.success("Login realizado com sucesso!");
       navigate("/");
@@ -43,26 +49,63 @@ const LoginPage = () => {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label>E-mail</Label>
+                <Label htmlFor="login-email">E-mail</Label>
                 <div className="relative mt-1">
-                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input type="email" placeholder="seu@email.com" className="pl-10" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    ref={emailRef}
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="seu@email.com"
+                    className="pl-10"
+                    required
+                    value={email}
+                    aria-invalid={erro ? true : undefined}
+                    aria-describedby={erro ? "login-erro" : undefined}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
                 </div>
               </div>
               <div>
                 <div className="flex items-center justify-between">
-                  <Label>Senha</Label>
+                  <Label htmlFor="login-senha">Senha</Label>
                   <Link to="/esqueci-senha" className="text-xs text-accent hover:underline">
                     Esqueci minha senha
                   </Link>
                 </div>
                 <div className="relative mt-1">
-                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input type="password" placeholder="••••••••" className="pl-10" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    id="login-senha"
+                    type={mostrarSenha ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    className="pl-10 pr-12"
+                    required
+                    value={password}
+                    aria-invalid={erro ? true : undefined}
+                    aria-describedby={erro ? "login-erro" : undefined}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                    aria-pressed={mostrarSenha}
+                    onClick={() => setMostrarSenha((v) => !v)}
+                  >
+                    {mostrarSenha ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                  </button>
                 </div>
               </div>
+              {erro && (
+                <p id="login-erro" role="alert" className="text-sm font-medium text-destructive">
+                  Não foi possível entrar. {erro}
+                </p>
+              )}
               <Button type="submit" disabled={loading} className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
-                <LogIn className="h-4 w-4" />
+                <LogIn className="h-4 w-4" aria-hidden="true" />
                 {loading ? "Entrando..." : "Entrar"}
               </Button>
             </form>
