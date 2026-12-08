@@ -1,0 +1,39 @@
+# MVP · Plataforma Volta Express
+
+**Nível:** N3 (Produto) · **Resumo:** 1 de 12 critérios atendido por completo · **Finalizado:** não
+**Atualizado:** 08/12/2026 (medição por leitura do código e das branches locais; "Atende" exige comando, data e resultado; nada das branches abaixo está publicado ainda)
+
+## Problema e público
+Caminhões e caminhonetes voltam vazios depois de uma entrega, e quem tem carga não encontra quem já vai passar pela rota. A plataforma liga a volta vazia à carga certa, no sentido certo da rota. Público: caminhoneiro autônomo, dono de caminhonete e pequeno embarcador.
+
+## Hipótese
+Acreditamos que **mostrar ao caminhoneiro as cargas no sentido da sua volta, com uma nota e os motivos**, fará **o primeiro contato acontecer no mesmo dia da publicação**. Saberemos quando **[meta a definir pelo responsável: % de anúncios com 1 interesse em 24 h e precisão nos 5 primeiros]**, medidos pelos eventos de busca e posição.
+
+## Fora do MVP
+- Pagamento do frete pela plataforma, CIOT e documentos fiscais: são do contratante.
+- Carga perigosa e carga viva.
+- Avaliação entre as partes.
+- Chat interno: a conversa segue fora da plataforma depois que o contato é liberado.
+- Rastreio da entrega.
+- Verificação de identidade: hoje só a conferência do formato do documento.
+- Várias cargas numa mesma viagem.
+- Aplicativo nativo.
+- Previsão de demanda e preço com aprendizado de máquina.
+
+## Os 12 critérios
+| # | Critério | Situação | Evidência hoje |
+|---|---|---|---|
+| C1 | Problema e público claros | Atende | a seção acima |
+| C2 | Hipótese com meta | Não atende | a meta ainda não foi definida pelo responsável |
+| C3 | Fluxo principal completo (e2e no CI) | Não atende | sem teste de ponta a ponta; o CI roda tipos, lint, testes e build |
+| C4 | Escopo enxuto | Parcial | a seção "Fora do MVP" acima, ainda a aprovar |
+| C5 | Medição de uso | Não atende | proposta de SQL para medir a busca e a posição (branch `p22-medicao`), ainda não aplicada no banco |
+| C6 | Falhas tratadas | Parcial | erro da busca com aviso e "Tentar de novo" (branch `erro-na-busca`); redefinição de senha (branch `reset-senha`) |
+| C7 | Desempenho (LCP ≤ 2,5 s no ar) | Parcial | imagens leves e pacote inicial menor (branches `desempenho-*`); proposta de índices (`docs/sql/03`, não testada em banco); não medido no ar |
+| C8 | Acessibilidade básica | Parcial | rótulos, erros nos campos, contraste e alvos de toque (branches `acessibilidade-*`); falta o axe no CI |
+| C9 | Segurança e conformidade | Parcial | sem segredo no código; cabeçalhos e Dependabot (branch `seguranca-cabecalhos`); falta a revisão de RLS no banco e a revisão jurídica |
+| C10 | Entrega confiável | Parcial | CI de qualidade (branch `ci-qualidade`); falta proteger a `main` e o deploy no Netlify |
+| C11 | Testes dos fluxos críticos | Parcial | 135 testes na prévia local que junta as branches; sem e2e |
+| C12 | Documentação honesta | Parcial | README revisto (branch `readme`) e este MVP.md; falta publicar |
+
+As branches citadas são locais, com o prefixo `feature/2026-12-0x-`. Elas sobem ao GitHub só com a autorização do responsável.
