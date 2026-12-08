@@ -1,0 +1,13 @@
+# P-11 (C9): cabeçalhos de segurança do Netlify. O Vite copia este arquivo para dist/.
+# A CSP vai em modo de observação (Report-Only): o navegador só avisa no console o que bloquearia.
+# Depois de 1 semana sem aviso no ar, troque o nome para Content-Security-Policy (decisão do responsável).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), payment=(), usb=(), geolocation=(self)
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://maps.googleapis.com https://maps.gstatic.com https://*.ggpht.com https://*.googleusercontent.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://maps.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# Arquivos com hash no nome (gerados pelo Vite): podem ficar 1 ano no cache.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
