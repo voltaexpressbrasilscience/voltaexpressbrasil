@@ -105,6 +105,13 @@ const CriarAnuncioPage = () => {
       toast.info("Volta preenchida", {
         description: `${b.origemCidade}/${b.origemEstado} → ${b.destinoCidade}/${b.destinoEstado}. Confira as datas e o valor antes de publicar.`,
       });
+    }).catch((err) => {
+      // C6: sem isto, uma falha de rede deixava o formulário em branco sem dizer nada.
+      console.error(err);
+      if (!ativo) return;
+      toast.error("Não foi possível carregar o anúncio de ida.", {
+        description: "Confira a conexão e abra \"Anunciar a volta\" de novo pelo painel.",
+      });
     });
     return () => {
       ativo = false;
