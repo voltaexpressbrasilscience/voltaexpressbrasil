@@ -91,7 +91,12 @@ const Privacidade = () => (
         </Secao>
 
         <Secao id="finalidades">
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            tabIndex={0}
+            role="region"
+            aria-label="Tabela das finalidades do tratamento (role para o lado no celular)"
+          >
             <table className="w-full min-w-[520px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-foreground">
