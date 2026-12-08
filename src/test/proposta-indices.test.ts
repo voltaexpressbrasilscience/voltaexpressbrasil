@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const arquivo = resolve(__dirname, "../../docs/sql/03-proposta-indices-match.sql");
+const arquivo = resolve(__dirname, "../../docs/sql/propostas/p10-indices-match.sql");
 const sql = readFileSync(arquivo, "utf8");
 const semComentarios = sql
   .split(/\r?\n/)
