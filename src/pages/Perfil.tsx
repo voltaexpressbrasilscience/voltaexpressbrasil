@@ -25,6 +25,9 @@ const cpfOculto = (doc: string) => {
 const PerfilPage = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  // C6: se o perfil não carregar, o formulário não aparece vazio (salvar apagaria os dados de verdade).
+  const [erroCarga, setErroCarga] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const [saving, setSaving] = useState(false);
   const [telefone, setTelefone] = useState("");
   const [nome, setNome] = useState("");
@@ -55,8 +58,13 @@ const PerfilPage = () => {
         .single();
       if (error) {
         console.error(error);
+        setErroCarga(true);
+        setLoading(false);
         toast.error("Não foi possível carregar o perfil", { description: "Tente de novo em instantes." });
-      } else if (data) {
+        return;
+      }
+      setErroCarga(false);
+      if (data) {
         setNome(data.nome);
         setTelefone(data.telefone ?? "");
         setTipoUsuario(data.tipo_usuario);
@@ -74,7 +82,7 @@ const PerfilPage = () => {
       }
       setLoading(false);
     })();
-  }, [user]);
+  }, [user, tentativa]);
 
   const handleSave = async () => {
     if (!user) return;
@@ -163,6 +171,32 @@ const PerfilPage = () => {
         <Header />
         <main className="flex flex-1 items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (erroCarga) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex flex-1 items-center justify-center bg-muted/30 py-8">
+          <div role="alert" className="container max-w-md space-y-4 rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-center">
+            <p className="text-foreground">
+              <strong>Não foi possível carregar o seu perfil.</strong> Seus dados não foram alterados. Tente de novo em instantes.
+            </p>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => {
+                setLoading(true);
+                setTentativa((n) => n + 1);
+              }}
+            >
+              Tentar de novo
+            </Button>
+          </div>
         </main>
         <Footer />
       </div>
