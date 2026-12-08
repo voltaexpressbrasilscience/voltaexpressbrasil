@@ -168,6 +168,8 @@ const MatchingPage = () => {
   const [raioPerto, setRaioPerto] = useState("50");
   const [loading, setLoading] = useState(false);
   const [resultado, setResultado] = useState<ResultadoMatch | null>(null);
+  // C6: se a busca falhar, a tela diz isso em vez de manter o resultado da busca anterior.
+  const [erroBusca, setErroBusca] = useState<string | null>(null);
   const [trajetoPesquisado, setTrajetoPesquisado] = useState<Trajeto | null>(null);
 
   const avisar = (r: ResultadoMatch, rotulo: string) => {
@@ -182,6 +184,7 @@ const MatchingPage = () => {
       return;
     }
     setLoading(true);
+    setErroBusca(null);
     setTrajetoPesquisado(trajetoM);
     try {
       const r = await buscarCargasCompativeis({
@@ -194,6 +197,8 @@ const MatchingPage = () => {
       setResultado(r);
       avisar(r, "carga(s)");
     } catch (err) {
+      setResultado(null);
+      setErroBusca(mensagemErro(err));
       toast.error("Não foi possível buscar cargas", { description: mensagemErro(err) });
     } finally {
       setLoading(false);
@@ -207,6 +212,7 @@ const MatchingPage = () => {
       return;
     }
     setLoading(true);
+    setErroBusca(null);
     setTrajetoPesquisado(null);
     try {
       const ponto = await posicaoAtual();
@@ -225,6 +231,8 @@ const MatchingPage = () => {
       setResultado(r);
       avisar(r, "carga(s)");
     } catch (err) {
+      setResultado(null);
+      setErroBusca(mensagemErro(err));
       toast.error("Não foi possível buscar cargas perto de você", { description: mensagemErro(err) });
     } finally {
       setLoading(false);
@@ -238,6 +246,7 @@ const MatchingPage = () => {
       return;
     }
     setLoading(true);
+    setErroBusca(null);
     setTrajetoPesquisado(trajetoE);
     try {
       const r = await buscarVeiculosCompativeis({
@@ -251,6 +260,8 @@ const MatchingPage = () => {
       setResultado(r);
       avisar(r, "veículo(s)");
     } catch (err) {
+      setResultado(null);
+      setErroBusca(mensagemErro(err));
       toast.error("Não foi possível buscar caminhões", { description: mensagemErro(err) });
     } finally {
       setLoading(false);
@@ -296,7 +307,7 @@ const MatchingPage = () => {
             </p>
           </div>
 
-          <Tabs value={tab} onValueChange={(v) => { setTab(v); setResultado(null); setTrajetoPesquisado(null); }}>
+          <Tabs value={tab} onValueChange={(v) => { setTab(v); setResultado(null); setErroBusca(null); setTrajetoPesquisado(null); }}>
             <TabsList className="mb-6 grid w-full max-w-md grid-cols-2">
               <TabsTrigger value="motorista" className="gap-2"><Truck className="h-4 w-4" aria-hidden="true" />Encontrar carga</TabsTrigger>
               <TabsTrigger value="empresa" className="gap-2"><Package className="h-4 w-4" aria-hidden="true" />Encontrar caminhão</TabsTrigger>
@@ -440,6 +451,11 @@ const MatchingPage = () => {
                         <Skeleton className="h-9 w-full" />
                       </Card>
                     ))}
+                  </div>
+                ) : erroBusca ? (
+                  <div role="alert" className="flex flex-col items-center justify-center rounded-lg border border-destructive/30 bg-destructive/10 px-6 py-12 text-center">
+                    <p className="text-lg font-medium text-foreground">Não foi possível buscar agora</p>
+                    <p className="mt-1 max-w-md text-sm text-muted-foreground">{erroBusca} Confira a conexão e busque de novo: os filtros continuam preenchidos.</p>
                   </div>
                 ) : resultado === null ? (
                   <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
