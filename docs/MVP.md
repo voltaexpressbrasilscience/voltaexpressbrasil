@@ -33,7 +33,7 @@ Acreditamos que **mostrar ao caminhoneiro as cargas no sentido da sua volta, com
 | C8 | Acessibilidade básica | Parcial | rótulos, erros nos campos, contraste e alvos de toque (branches `acessibilidade-*`); axe WCAG 2.2 AA sem violações nas 8 rotas públicas, no computador e no celular, medido local em 08/12 (branch `acessibilidade-axe`); faltam o axe no CI e as telas com login |
 | C9 | Segurança e conformidade | Parcial | sem segredo no código; cabeçalhos e Dependabot (branch `seguranca-cabecalhos`); falta a revisão de RLS no banco e a revisão jurídica |
 | C10 | Entrega confiável | Parcial | CI de qualidade (branch `ci-qualidade`); falta proteger a `main` e o deploy no Netlify |
-| C11 | Testes dos fluxos críticos | Parcial | regras de frete e match, listas das telas × ANTT (branch `testes-catalogos`), versões da política e dos termos (branch `testes-privacidade`) e todas as telas públicas com o banco simulado (branch `testes-telas-publicas`); sem e2e no navegador |
+| C11 | Testes dos fluxos críticos | Parcial | regras de frete e match, listas das telas × ANTT (branch `testes-catalogos`), versões da política e dos termos (branch `testes-privacidade`) e todas as telas públicas com o banco simulado (branch `testes-telas-publicas`); Oportunidades com busca, filtros e ordem (branch `buscar-filtros`), Cadastro com as barreiras e os dados enviados ao banco (branch `cadastro-teste`) e "Tenho interesse" com WhatsApp, sem telefone e erro (branch `interesse-teste`); sem e2e no navegador |
 | C12 | Documentação honesta | Parcial | README revisto (branch `readme`) e este MVP.md; falta publicar |
 
 As branches citadas são locais, com o prefixo `feature/2026-12-0x-`. Elas sobem ao GitHub só com a autorização do responsável.
