@@ -28,12 +28,12 @@ Acreditamos que **mostrar ao caminhoneiro as cargas no sentido da sua volta, com
 | C3 | Fluxo principal completo (e2e no CI) | Não atende | sem teste de ponta a ponta; o CI roda tipos, lint, testes e build |
 | C4 | Escopo enxuto | Parcial | a seção "Fora do MVP" acima, ainda a aprovar |
 | C5 | Medição de uso | Não atende | proposta de SQL para medir a busca e a posição (branch `p22-medicao`), ainda não aplicada no banco |
-| C6 | Falhas tratadas | Parcial | erro da busca com aviso e "Tentar de novo" (branch `erro-na-busca`); redefinição de senha (branch `reset-senha`) |
-| C7 | Desempenho (LCP ≤ 2,5 s no ar) | Parcial | imagens leves e pacote inicial menor (branches `desempenho-*`); proposta de índices (`docs/sql/03`, não testada em banco); não medido no ar |
-| C8 | Acessibilidade básica | Parcial | rótulos, erros nos campos, contraste e alvos de toque (branches `acessibilidade-*`); falta o axe no CI |
+| C6 | Falhas tratadas | Parcial | erro da busca com aviso e "Tentar de novo" (branch `erro-na-busca`); redefinição de senha (branch `reset-senha`); a home esconde a vitrine quando a busca falha, com teste (branch `testes-telas-publicas`) |
+| C7 | Desempenho (LCP ≤ 2,5 s no ar) | Parcial | imagens leves e pacote inicial menor (branches `desempenho-*`); teto do pacote inicial no CI, 128 KB de JS e 14 KB de CSS em gzip, hoje 116,4 e 12,0 (branch `teto-pacote`); proposta de índices (`docs/sql/propostas/p10-indices-match.sql`, branch `propostas-sql`, não testada em banco); não medido no ar |
+| C8 | Acessibilidade básica | Parcial | rótulos, erros nos campos, contraste e alvos de toque (branches `acessibilidade-*`); axe WCAG 2.2 AA sem violações nas 8 rotas públicas, no computador e no celular, medido local em 08/12 (branch `acessibilidade-axe`); faltam o axe no CI e as telas com login |
 | C9 | Segurança e conformidade | Parcial | sem segredo no código; cabeçalhos e Dependabot (branch `seguranca-cabecalhos`); falta a revisão de RLS no banco e a revisão jurídica |
 | C10 | Entrega confiável | Parcial | CI de qualidade (branch `ci-qualidade`); falta proteger a `main` e o deploy no Netlify |
-| C11 | Testes dos fluxos críticos | Parcial | 135 testes na prévia local que junta as branches; sem e2e |
+| C11 | Testes dos fluxos críticos | Parcial | regras de frete e match, listas das telas × ANTT (branch `testes-catalogos`), versões da política e dos termos (branch `testes-privacidade`) e todas as telas públicas com o banco simulado (branch `testes-telas-publicas`); sem e2e no navegador |
 | C12 | Documentação honesta | Parcial | README revisto (branch `readme`) e este MVP.md; falta publicar |
 
 As branches citadas são locais, com o prefixo `feature/2026-12-0x-`. Elas sobem ao GitHub só com a autorização do responsável.
