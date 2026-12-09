@@ -82,6 +82,9 @@ const preencher = ({ cpf = CPF, aceitar = true } = {}) => {
 
 const enviar = () => fireEvent.submit(screen.getByRole("button", { name: /criar minha conta/i }).closest("form")!);
 
+/* Erro embaixo do campo (P35): o texto do <p id="campo-erro">, ou null se o campo está certo. */
+const erroDo = (campo: string) => document.getElementById(`${campo}-erro`)?.textContent ?? null;
+
 describe("Cadastro com o banco simulado", () => {
   beforeEach(() => {
     banco.chamadas = [];
@@ -94,7 +97,7 @@ describe("Cadastro com o banco simulado", () => {
     abrir();
     preencher();
     enviar();
-    expect(avisos.erros).toEqual(["Escolha se você tem caminhão ou tem carga."]);
+    expect(erroDo("persona")).toBe("Escolha se você tem caminhão ou tem carga.");
     expect(banco.chamadas).toHaveLength(0);
   });
 
@@ -108,12 +111,14 @@ describe("Cadastro com o banco simulado", () => {
     abrir("/cadastro?perfil=caminhao");
     preencher({ cpf: CPF_ERRADO });
     enviar();
-    expect(avisos.erros).toEqual(["CPF inválido. Confira os 11 números."]);
+    expect(erroDo("cpf")).toBe("CPF inválido. Confira os 11 números.");
+    expect(screen.getByLabelText("CPF")).toHaveAttribute("aria-invalid", "true");
 
     fireEvent.change(screen.getByLabelText("CPF"), { target: { value: CPF } });
     fireEvent.click(screen.getByRole("checkbox"));
     enviar();
-    expect(avisos.erros[1]).toMatch(/aceite os Termos de Uso e a Política de Privacidade/);
+    expect(erroDo("cpf")).toBeNull();
+    expect(erroDo("aceite")).toMatch(/aceite os Termos de Uso e a Política de Privacidade/);
     expect(banco.chamadas).toHaveLength(0);
   });
 
@@ -144,7 +149,7 @@ describe("Cadastro com o banco simulado", () => {
     preencher();
     enviar();
 
-    await waitFor(() => expect(avisos.erros).toEqual(["Não foi possível criar a conta"]));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^Não foi possível criar a conta\./);
     expect(screen.getByRole("button", { name: /criar minha conta/i })).toBeEnabled();
     expect(avisos.sucessos).toHaveLength(0);
     expect(screen.queryByText("tela de login")).toBeNull();
