@@ -97,7 +97,7 @@ const ResetPassword = () => {
                   <span>Link vencido ou inválido. {textoDoErro(erroLink)} Peça um novo link para criar a senha.</span>
                 </p>
                 <Link to="/esqueci-senha" className="block">
-                  <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90">Pedir novo link</Button>
+                  <Button className="w-full bg-accent text-accent-foreground hover:bg-accent-hover">Pedir novo link</Button>
                 </Link>
               </div>
             )}
@@ -172,7 +172,7 @@ const ResetPassword = () => {
               <Button
                 type="submit"
                 disabled={loading || !isValid}
-                className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90"
+                className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover"
               >
                 {loading ? "Redefinindo..." : "Redefinir senha"}
               </Button>

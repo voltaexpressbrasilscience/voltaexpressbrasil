@@ -149,7 +149,7 @@ const SecaoIlustrativa = ({ linkCaminhao, linkCarga }: Props) => (
 
       {/* 4. Chamada */}
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-        <Button asChild size="lg" className="min-h-12 w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90 sm:w-auto">
+        <Button asChild size="lg" className="min-h-12 w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover sm:w-auto">
           <Link to={linkCaminhao}><Truck className="h-5 w-5" aria-hidden="true" />Tenho caminhão</Link>
         </Button>
         <Button asChild size="lg" variant="outline" className="min-h-12 w-full gap-2 border-primary text-primary hover:bg-primary/5 sm:w-auto">

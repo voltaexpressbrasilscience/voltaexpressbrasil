@@ -237,7 +237,7 @@ const CadastroPage = () => {
                 </p>
               )}
 
-              <Button type="submit" disabled={loading} className="min-h-11 w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+              <Button type="submit" disabled={loading} className="min-h-11 w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover">
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
                 {loading ? "Criando sua conta..." : "Criar minha conta"}
               </Button>

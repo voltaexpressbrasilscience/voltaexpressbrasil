@@ -28,7 +28,7 @@ const BotaoInteresse = ({ anuncio, size = "sm" }: { anuncio: AnuncioCompleto; si
   return (
     <Button
       size={size}
-      className="w-full gap-2 bg-whatsapp text-white hover:bg-whatsapp/90"
+      className="w-full gap-2 bg-whatsapp text-white hover:bg-whatsapp-hover"
       disabled={carregando}
       onClick={(e) => {
         e.stopPropagation();

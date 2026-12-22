@@ -103,7 +103,7 @@ const LoginPage = () => {
                   Não foi possível entrar. {erro}
                 </p>
               )}
-              <Button type="submit" disabled={loading} className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+              <Button type="submit" disabled={loading} className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover">
                 <LogIn className="h-4 w-4" aria-hidden="true" />
                 {loading ? "Entrando..." : "Entrar"}
               </Button>

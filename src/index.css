@@ -38,6 +38,7 @@
     /* P37: texto dos selos sobre fundo claro do próprio tom, >= 4,5:1 */
     --success-texto: 145 63% 26%;
     --accent-texto: 10 85% 40%;
+    --accent-hover: 10 85% 40%; /* C8: botão laranja com o mouse em cima; mais escuro, não mais claro (era 4,19:1) */
 
     --destructive: 0 72% 42%; /* v3: 6:1 com branco (antes 3,8:1, abaixo do AA em texto) */
     --destructive-foreground: 0 0% 100%;
@@ -53,6 +54,7 @@
     --brand-blue: 221 85% 42%;
     --whatsapp: 142 72% 29%; /* #15803d, mesmo verde da landing (5,02:1 com branco) */
     --whatsapp-foreground: 0 0% 100%;
+    --whatsapp-hover: 142 72% 25%; /* C8: com o mouse em cima, mais escuro (era 4,27:1) */
 
     --sidebar-background: 217 33% 12%;
     --sidebar-foreground: 210 20% 95%;

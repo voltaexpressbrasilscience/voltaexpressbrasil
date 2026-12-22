@@ -422,7 +422,7 @@ const CriarAnuncioPage = () => {
               </CardContent>
             </Card>
 
-            <Button type="submit" size="lg" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
+            <Button type="submit" size="lg" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover" disabled={loading}>
               {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Plus className="h-5 w-5" aria-hidden="true" />}
               {loading ? "Publicando..." : "Publicar anúncio"}
             </Button>

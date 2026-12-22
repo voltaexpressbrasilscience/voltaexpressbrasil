@@ -66,7 +66,7 @@ const Header = () => {
                 </Button>
               </Link>
               <Link to="/cadastro">
-                <Button size="sm" className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+                <Button size="sm" className="gap-2 bg-accent text-accent-foreground hover:bg-accent-hover">
                   <User className="h-4 w-4" />
                   Criar conta
                 </Button>
@@ -126,7 +126,7 @@ const Header = () => {
                   </Button>
                 </Link>
                 <Link to="/cadastro" onClick={() => setMobileMenuOpen(false)}>
-                  <Button className="w-full justify-start gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+                  <Button className="w-full justify-start gap-2 bg-accent text-accent-foreground hover:bg-accent-hover">
                     <User className="h-4 w-4" />
                     Criar conta
                   </Button>

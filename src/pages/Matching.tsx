@@ -333,7 +333,7 @@ const MatchingPage = () => {
                           <Label htmlFor="m-frio" className="text-xs text-muted-foreground">Veículo refrigerado</Label>
                           <Switch id="m-frio" checked={refrigerado} onCheckedChange={setRefrigerado} />
                         </div>
-                        <Button type="submit" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
+                        <Button type="submit" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover" disabled={loading}>
                           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
                           {loading ? "Buscando..." : "Encontrar cargas"}
                         </Button>
@@ -386,7 +386,7 @@ const MatchingPage = () => {
                           <Label htmlFor="e-frio" className="text-xs text-muted-foreground">Exige refrigeração</Label>
                           <Switch id="e-frio" checked={refrigeradoE} onCheckedChange={setRefrigeradoE} />
                         </div>
-                        <Button type="submit" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
+                        <Button type="submit" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover" disabled={loading}>
                           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
                           {loading ? "Buscando..." : "Encontrar veículos"}
                         </Button>

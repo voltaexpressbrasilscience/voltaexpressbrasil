@@ -128,7 +128,7 @@ const PainelPage = () => {
               <h1 className="mb-2 text-3xl font-bold text-foreground">Meu painel</h1>
               <p className="text-muted-foreground">Seus anúncios e o que eles estão gerando nos últimos 30 dias.</p>
             </div>
-            <Button asChild className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+            <Button asChild className="gap-2 bg-accent text-accent-foreground hover:bg-accent-hover">
               <Link to="/criar-anuncio"><Plus className="h-4 w-4" aria-hidden="true" />Novo anúncio</Link>
             </Button>
           </div>
@@ -242,7 +242,7 @@ const PainelPage = () => {
             <Button variant="outline" onClick={() => confirmarEncerramento(false)}>
               Não, só encerrar
             </Button>
-            <Button className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => confirmarEncerramento(true)}>
+            <Button className="gap-2 bg-accent text-accent-foreground hover:bg-accent-hover" onClick={() => confirmarEncerramento(true)}>
               <Handshake className="h-4 w-4" aria-hidden="true" />Sim, fechamos o frete
             </Button>
           </AlertDialogFooter>

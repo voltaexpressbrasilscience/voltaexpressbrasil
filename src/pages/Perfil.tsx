@@ -339,7 +339,7 @@ const PerfilPage = () => {
                 </div>
                 <Button
                   onClick={handleSave}
-                  className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90"
+                  className="gap-2 bg-accent text-accent-foreground hover:bg-accent-hover"
                   disabled={saving}
                 >
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

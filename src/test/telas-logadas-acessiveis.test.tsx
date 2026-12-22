@@ -81,19 +81,22 @@ describe("telas com login acessíveis (C8)", () => {
     expect(screen.getByLabelText("CPF")).toBeInTheDocument();
   });
 
-  it("o texto cinza sobre o fundo cinza e o selo Ativo passam de 4,5:1", () => {
+  it("o texto cinza, o selo Ativo e os botões com o mouse em cima passam de 4,5:1", () => {
     const css = ler("index.css");
     const lum = (nome: string) => {
       const [h, s, l] = css.match(new RegExp(String.raw`--${nome}:\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%`))!.slice(1).map(Number);
       const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
       const canal = (n: number) => {
         const k = (n + h / 30) % 12;
-        const x = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+        const x = Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))) / 255; // 8 bits, como na tela
         return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
       };
       return 0.2126 * canal(0) + 0.7152 * canal(8) + 0.0722 * canal(4);
     };
+    for (const cor of ["accent-hover", "whatsapp-hover"]) expect(1.05 / (lum(cor) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    for (const p of ["Matching", "CriarAnuncio", "Painel", "Perfil"]) expect(ler(`pages/${p}.tsx`)).not.toContain("hover:bg-accent/90");
     expect((lum("muted") + 0.05) / (lum("muted-foreground") + 0.05)).toBeGreaterThanOrEqual(4.5);
+    expect(ler("components/anuncio/BotaoInteresse.tsx")).toContain("hover:bg-whatsapp-hover");
     // O contraste do token do selo é medido em contraste-e-alvos.test.ts; aqui, que o Painel usa esse token.
     expect(ler("pages/Painel.tsx")).toMatch(/texto: "Ativo", classe: "[^"]*text-success-texto/);
   });

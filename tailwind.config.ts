@@ -44,10 +44,12 @@ export default {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
           texto: "hsl(var(--accent-texto))",
+          hover: "hsl(var(--accent-hover))",
         },
         whatsapp: {
           DEFAULT: "hsl(var(--whatsapp))",
           foreground: "hsl(var(--whatsapp-foreground))",
+          hover: "hsl(var(--whatsapp-hover))",
         },
         brand: {
           orange: "hsl(var(--brand-orange))",
