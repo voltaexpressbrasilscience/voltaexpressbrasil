@@ -39,7 +39,7 @@ const Footer = () => {
       <div className="container py-12">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-5">
-            <img src={logo} alt="Volta Express Brasil" className="h-14 w-auto object-contain" />
+            <img src={logo} alt="Volta Express Brasil" className="h-14 w-auto object-contain" width={84} height={56} loading="lazy" decoding="async" />
             <p className="text-sm leading-relaxed text-white/80">
               Conectamos quem tem caminhão a quem tem carga no mesmo caminho, para nenhuma viagem voltar vazia.
             </p>
