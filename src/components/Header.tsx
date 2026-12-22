@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, Truck, Plus, Search, User, LogIn, LogOut, Zap, UserCircle, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,19 @@ const Header = () => {
     { label: "Anunciar", href: "/criar-anuncio", icon: Plus },
     ...(user ? [{ label: "Meu painel", href: "/painel", icon: LayoutDashboard }] : []),
   ];
+
+  // Esc fecha o menu recolhido e devolve o foco ao botão que o abriu.
+  const botaoMenu = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setMobileMenuOpen(false);
+      botaoMenu.current?.focus();
+    };
+    document.addEventListener("keydown", aoTeclar);
+    return () => document.removeEventListener("keydown", aoTeclar);
+  }, [mobileMenuOpen]);
 
   const isActive = (href: string) => location.pathname === href;
 
@@ -43,49 +56,54 @@ const Header = () => {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          {user ? (
-            <>
-              <Link to="/perfil">
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <UserCircle className="h-4 w-4" />
-                  Perfil
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 lg:flex">
+            {user ? (
+              <>
+                <Link to="/perfil">
+                  <Button variant="ghost" size="sm" className="gap-2">
+                    <UserCircle className="h-4 w-4" />
+                    Perfil
+                  </Button>
+                </Link>
+                <Button variant="ghost" size="sm" className="gap-2" onClick={signOut}>
+                  <LogOut className="h-4 w-4" />
+                  Sair
                 </Button>
-              </Link>
-              <Button variant="ghost" size="sm" className="gap-2" onClick={signOut}>
-                <LogOut className="h-4 w-4" />
-                Sair
-              </Button>
-            </>
-          ) : (
-            <>
+              </>
+            ) : (
               <Link to="/login">
                 <Button variant="ghost" size="sm" className="gap-2">
                   <LogIn className="h-4 w-4" />
                   Entrar
                 </Button>
               </Link>
-              <Link to="/cadastro">
-                <Button size="sm" className="gap-2 bg-accent text-accent-foreground hover:bg-accent-hover">
-                  <User className="h-4 w-4" />
-                  Criar conta
-                </Button>
-              </Link>
-            </>
-          )}
-        </div>
+            )}
+          </div>
 
-        {/* Mobile toggle */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-11 w-11 lg:hidden"
-          aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
-          aria-expanded={mobileMenuOpen}
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        >
-          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </Button>
+          {/* O "Criar conta" fica à vista também no tablet em pé, ao lado do botão do menu. */}
+          {!user && (
+            <Button asChild size="sm" className="hidden h-11 bg-accent text-accent-foreground hover:bg-accent-hover md:inline-flex lg:h-9">
+              <Link to="/cadastro" onClick={() => setMobileMenuOpen(false)}>
+                <User className="h-4 w-4" />
+                Criar conta
+              </Link>
+            </Button>
+          )}
+
+          {/* Mobile toggle */}
+          <Button
+            ref={botaoMenu}
+            variant="ghost"
+            size="icon"
+            className="h-11 w-11 lg:hidden"
+            aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
       </div>
 
       {/* Mobile menu */}

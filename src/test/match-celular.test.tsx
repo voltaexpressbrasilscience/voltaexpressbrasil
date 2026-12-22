@@ -101,6 +101,7 @@ describe("Match no celular", () => {
     const linha = titulo.nextElementSibling as HTMLElement;
     expect(linha).toHaveTextContent("Match pelas cidades (rota indisponível; notas estimadas)");
     expect(linha).toHaveClass("lg:hidden"); // no computador o mapa está à vista, com a mesma linha
+    expect(within(linha).getByRole("button", { name: "ver no mapa" })).toHaveClass("text-xs"); // mesmo tamanho da explicação
     rolar.mockClear();
     fireEvent.click(within(linha).getByRole("button", { name: "ver no mapa" }));
     const mapa = screen.getByRole("region", { name: "Mapa da busca" });
