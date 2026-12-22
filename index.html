@@ -35,7 +35,34 @@
   </head>
 
   <body>
+    <!-- C7: abertura da home, igual à de src/pages/Index.tsx (o teste primeira-tela-da-home confere). Quem a mostra é /abertura.js. -->
+    <template id="abertura">
+      <div class="flex min-h-screen flex-col">
+        <div class="border-b border-border bg-card"><div class="h-16"></div></div>
+        <main class="flex-1">
+          <section class="relative flex min-h-[560px] items-center overflow-hidden">
+            <div class="absolute inset-0">
+              <picture>
+                <source media="(max-width: 640px)" srcset="/src/assets/hero-bg-celular.webp" width="820" height="720" />
+                <img src="/src/assets/hero-bg.webp" alt="" decoding="sync" fetchpriority="high" class="h-full w-full object-cover" width="1920" height="1080" />
+              </picture>
+              <div class="absolute inset-0 bg-gradient-hero opacity-90"></div>
+            </div>
+            <div class="container relative z-10 py-16 md:py-20">
+              <div class="max-w-3xl">
+                <p class="mb-5 inline-block rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-semibold text-white">Frete de retorno</p>
+                <h1 class="mb-5 text-4xl font-bold leading-tight text-white md:text-6xl">O caminhão que voltaria vazio <span class="text-[hsl(var(--brand-amber))]">leva a sua carga.</span></h1>
+                <p class="mb-8 max-w-2xl text-lg text-white/85 md:text-xl">A Volta Express conecta quem tem caminhão a quem tem carga no mesmo caminho, no sentido e na data certos. A negociação é direta, pelo WhatsApp. O cadastro é gratuito.</p>
+                <!-- Lugar dos 2 botões: eles dependem do login e chegam com a tela. -->
+                <div class="flex flex-col gap-3 sm:flex-row"><div class="min-h-12"></div><div class="min-h-12"></div></div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </template>
     <div id="root"></div>
+    <script src="/abertura.js" async></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -7,7 +7,7 @@
 import { lazy, Suspense } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { LimiteDaTela } from "@/components/LimiteDeErro";
@@ -28,12 +28,16 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
-/* Indicador exibido enquanto a página é carregada. */
-const Carregando = () => (
-  <div className="flex min-h-screen items-center justify-center" role="status" aria-label="Carregando">
-    <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-transparent" />
-  </div>
-);
+/* Exibido enquanto a página é carregada. Na home, a mesma abertura que o index.html já mostrou (C7); nas outras, o indicador. */
+const Carregando = () => {
+  const abertura = useLocation().pathname === "/" && document.getElementById("abertura")?.innerHTML;
+  if (abertura) return <div dangerouslySetInnerHTML={{ __html: abertura }} />;
+  return (
+    <div className="flex min-h-screen items-center justify-center" role="status" aria-label="Carregando">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-transparent" />
+    </div>
+  );
+};
 
 /* Aplicação com provedores, rotas públicas e rotas protegidas. */
 const App = () => (

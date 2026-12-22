@@ -74,12 +74,13 @@ const Index = () => {
             <div className="absolute inset-0">
               <picture>
                 <source media={FOTO_DA_HOME.mediaCelular} srcSet={FOTO_DA_HOME.celular} width={820} height={720} />
-                <img src={FOTO_DA_HOME.grande} alt="" className="h-full w-full object-cover" width={1920} height={1080} />
+                <img src={FOTO_DA_HOME.grande} alt="" decoding="sync" className="h-full w-full object-cover" width={1920} height={1080} />
               </picture>
               <div className="absolute inset-0 bg-gradient-hero opacity-90" />
             </div>
             <div className="container relative z-10 py-16 md:py-20">
-              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="max-w-3xl">
+              {/* Sem entrada animada: este texto já está na tela desde a abertura do index.html (C7) e piscaria. */}
+              <div className="max-w-3xl">
                 <p className="mb-5 inline-block rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-semibold text-white">
                   Frete de retorno
                 </p>
@@ -104,7 +105,7 @@ const Index = () => {
                     </Link>
                   </Button>
                 </div>
-              </motion.div>
+              </div>
             </div>
           </section>
 
