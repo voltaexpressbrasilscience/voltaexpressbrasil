@@ -172,11 +172,17 @@ const MatchingPage = () => {
 
   // No celular, o resultado nasce abaixo do formulário e o aviso cobria o 1º cartão: a tela vai até ele, com o foco no título.
   const tituloResultado = useRef<HTMLHeadingElement>(null);
+  const mapa = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!resultado || !window.matchMedia("(max-width: 1023px)").matches) return;
     tituloResultado.current?.focus({ preventScroll: true });
     tituloResultado.current?.scrollIntoView({ block: "start" });
   }, [resultado]);
+
+  const verNoMapa = () => {
+    mapa.current?.focus({ preventScroll: true });
+    mapa.current?.scrollIntoView({ block: "start" });
+  };
 
   const avisar = (r: ResultadoMatch, rotulo: string) => {
     const n = r.anuncios.length;
@@ -407,7 +413,7 @@ const MatchingPage = () => {
 
               <section aria-live="polite" aria-busy={loading} className="min-w-0 space-y-4">
                 {temMapa && !loading && (
-                  <Card className="overflow-hidden border-border shadow-card">
+                  <Card ref={mapa} tabIndex={-1} role="region" aria-label="Mapa da busca" className="scroll-mt-20 overflow-hidden border-border shadow-card">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 text-sm">
                       <span className="flex items-center gap-2 font-medium text-foreground">
                         {ehPerto ? (
@@ -474,6 +480,13 @@ const MatchingPage = () => {
                       <Info className="h-4 w-4" aria-hidden="true" />
                       {resultado.anuncios.length} resultado(s), do melhor para o pior encaixe
                     </h2>
+                    {/* No celular o mapa fica acima da tela: a explicação da nota aparece também aqui. */}
+                    {temMapa && (
+                      <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground lg:hidden">
+                        {textoModo(resultado)}
+                        <Button type="button" variant="link" size="sm" className="px-0" onClick={verNoMapa}>ver no mapa</Button>
+                      </p>
+                    )}
                     <div className="grid gap-4 sm:grid-cols-2">
                       {resultado.anuncios.map((a) => <AnuncioCard key={a.id} anuncio={a} />)}
                     </div>

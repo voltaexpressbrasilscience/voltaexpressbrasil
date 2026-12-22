@@ -27,8 +27,8 @@ const Header = () => {
           <img src={logo} alt="Volta Express — página inicial" className="h-14 w-auto" width={56} height={56} />
         </Link>
 
-        {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Principal">
+        {/* Menu aberto só a partir de 1024 px: com login, os botões não cabem num tablet em pé e a página rolava para o lado. */}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Principal">
           {navItems.map((item) => (
             <Link key={item.href} to={item.href}>
               <Button
@@ -43,7 +43,7 @@ const Header = () => {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           {user ? (
             <>
               <Link to="/perfil">
@@ -79,7 +79,7 @@ const Header = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="h-11 w-11 md:hidden"
+          className="h-11 w-11 lg:hidden"
           aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -90,7 +90,7 @@ const Header = () => {
 
       {/* Mobile menu */}
       {mobileMenuOpen && (
-        <div className="border-t border-border bg-card p-4 md:hidden">
+        <div className="border-t border-border bg-card p-4 lg:hidden">
           <nav className="flex flex-col gap-2">
             {navItems.map((item) => (
               <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>

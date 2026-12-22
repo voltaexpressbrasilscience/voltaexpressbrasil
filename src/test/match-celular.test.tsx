@@ -29,7 +29,10 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => sessao }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: banco }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
-vi.mock("@/components/CidadeAutocomplete", () => ({ default: () => null }));
+vi.mock("@/components/CidadeAutocomplete", () => ({
+  default: ({ id, value, onTextoChange }: { id: string; value: string; onTextoChange: (v: string) => void }) => <input id={id} value={value} onChange={(e) => onTextoChange(e.target.value)} />,
+}));
+vi.mock("@/components/RouteMap", () => ({ default: () => null }));
 vi.mock("@/components/AnuncioCard", () => ({ default: ({ anuncio }: { anuncio: { id: string } }) => <p>card {anuncio.id}</p> }));
 vi.mock("sonner", () => ({ toast: { success: () => {}, error: () => {}, info: () => {} } }));
 vi.mock("@/components/ui/select", () => {
@@ -55,10 +58,13 @@ const largura = (px: number) => {
   window.matchMedia = (q: string) => ({ ...larguraOriginal(q), matches: px <= Number(q.match(/max-width:\s*(\d+)px/)?.[1] ?? 0) });
 };
 
-const buscar = async (titulo: RegExp) => {
+const buscar = async (titulo: RegExp, cidades: Record<string, string> = {}, ufs: string[] = []) => {
   render(<MemoryRouter><MatchingPage /></MemoryRouter>);
   const carroceria = screen.getAllByRole("combobox", { name: "opções" }).find((s) => within(s).queryByRole("option", { name: tiposCarroceria[0] }))!;
   fireEvent.change(carroceria, { target: { value: tiposCarroceria[0] } });
+  for (const [id, cidade] of Object.entries(cidades)) fireEvent.change(document.getElementById(id)!, { target: { value: cidade } });
+  const estados = screen.getAllByRole("combobox", { name: "opções" }).filter((s) => within(s).queryByRole("option", { name: "SP" }));
+  ufs.forEach((uf, i) => fireEvent.change(estados[i], { target: { value: uf } }));
   fireEvent.submit(carroceria.closest("form")!);
   return screen.findByRole("heading", { name: titulo });
 };
@@ -86,6 +92,27 @@ describe("Match no celular", () => {
     const titulo = await buscar(/^Nenhum resultado/);
     expect(titulo).toHaveFocus();
     expect(rolar.mock.contexts).toEqual([titulo]);
+  });
+
+  it("com origem e destino, a explicação da nota aparece abaixo do título e leva ao mapa", async () => {
+    largura(375);
+    match.anuncios = [{ id: "x1" }];
+    const titulo = await buscar(/^1 resultado/, { "m-origem-cidade": "São Paulo", "m-destino-cidade": "Juiz de Fora" }, ["SP", "MG"]);
+    const linha = titulo.nextElementSibling as HTMLElement;
+    expect(linha).toHaveTextContent("Match pelas cidades (rota indisponível; notas estimadas)");
+    expect(linha).toHaveClass("lg:hidden"); // no computador o mapa está à vista, com a mesma linha
+    rolar.mockClear();
+    fireEvent.click(within(linha).getByRole("button", { name: "ver no mapa" }));
+    const mapa = screen.getByRole("region", { name: "Mapa da busca" });
+    expect(mapa).toHaveFocus();
+    expect(rolar.mock.contexts).toEqual([mapa]);
+  });
+
+  it("sem mapa na tela, não oferece ver no mapa", async () => {
+    largura(375);
+    match.anuncios = [{ id: "x1" }];
+    await buscar(/^1 resultado/);
+    expect(screen.queryByRole("button", { name: "ver no mapa" })).toBeNull();
   });
 
   it("no computador, a tela e o foco ficam onde estão", async () => {
