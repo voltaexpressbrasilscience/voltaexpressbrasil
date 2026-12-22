@@ -2,7 +2,8 @@
  * AnuncioCard.tsx — card do anúncio (DS3).
  * Mostra o trajeto, os dados do veículo ou da carga, o anunciante com selo de perfil,
  * o score e o "por que este match" (quando vem do Match v2) e o botão "Tenho interesse".
- * O card inteiro abre o detalhe com o mapa; é acessível por teclado (Enter/Espaço).
+ * O card inteiro abre o detalhe com o mapa: o trajeto é o botão, e a área de clique dele cobre o card.
+ * C8: o card não é mais um botão com outro botão dentro (o leitor de tela não achava o "Tenho interesse").
  */
 import { useState } from "react";
 import { Truck, Package, MapPin, Calendar, Snowflake, ArrowRight, Weight, Repeat } from "lucide-react";
@@ -32,17 +33,7 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
   return (
     <>
       <Card
-        role="button"
-        tabIndex={0}
-        aria-label={`${isVeiculo ? "Veículo" : "Carga"} de ${origemLabel} para ${destinoLabel}. Abrir detalhes`}
-        className="group flex h-full cursor-pointer flex-col overflow-hidden border-border bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={() => setShowDetail(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setShowDetail(true);
-          }
-        }}
+        className="group relative flex h-full flex-col overflow-hidden border-border bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated"
       >
         <CardContent className="flex flex-1 flex-col p-0">
           <div className={`h-1.5 w-full ${isVeiculo ? "bg-primary" : "bg-gradient-accent"}`} />
@@ -67,13 +58,19 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-sm">
+            <button
+              type="button"
+              onClick={() => setShowDetail(true)}
+              className="flex flex-wrap items-center gap-2 text-left text-sm after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+            >
+              <span className="sr-only">{isVeiculo ? "Veículo" : "Carga"} de </span>
               <MapPin className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
               <span className="font-semibold text-foreground">{origemLabel}</span>
               <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="para" />
               <MapPin className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="font-semibold text-foreground">{destinoLabel}</span>
-            </div>
+              <span className="sr-only">. Abrir detalhes</span>
+            </button>
 
             <div className="flex flex-wrap gap-2">
               {anuncio.tipo_veiculo && <Badge variant="secondary" className="text-xs">{anuncio.tipo_veiculo}</Badge>}
@@ -119,7 +116,9 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
               )}
             </div>
 
-            <BotaoInteresse anuncio={anuncio} />
+            <div className="relative z-10">
+              <BotaoInteresse anuncio={anuncio} />
+            </div>
           </div>
         </CardContent>
       </Card>

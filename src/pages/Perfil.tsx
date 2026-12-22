@@ -267,17 +267,17 @@ const PerfilPage = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label className="text-xs text-muted-foreground">Nome</Label>
-                  <Input value={nome} disabled className="mt-1 bg-muted/50" />
+                  <Label htmlFor="perfil-nome" className="text-xs text-muted-foreground">Nome</Label>
+                  <Input id="perfil-nome" value={nome} disabled className="mt-1 bg-muted/50" />
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Perfil</Label>
-                  <Input value={nomePersona(tipoUsuario)} disabled className="mt-1 bg-muted/50" />
+                  <Label htmlFor="perfil-tipo" className="text-xs text-muted-foreground">Perfil</Label>
+                  <Input id="perfil-tipo" value={nomePersona(tipoUsuario)} disabled className="mt-1 bg-muted/50" />
                 </div>
                 {soDigitos(documento).length === 11 ? (
                   <div>
-                    <Label className="text-xs text-muted-foreground">CPF</Label>
-                    <Input value={cpfOculto(documento)} disabled className="mt-1 bg-muted/50" />
+                    <Label htmlFor="perfil-cpf" className="text-xs text-muted-foreground">CPF</Label>
+                    <Input id="perfil-cpf" value={cpfOculto(documento)} disabled className="mt-1 bg-muted/50" />
                   </div>
                 ) : (
                   <div>

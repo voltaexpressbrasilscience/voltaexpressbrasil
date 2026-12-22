@@ -28,7 +28,7 @@
     --secondary-foreground: 215 70% 15%;
 
     --muted: 210 20% 95%;
-    --muted-foreground: 215 15% 45%;
+    --muted-foreground: 215 15% 43%; /* C8: 4,8:1 sobre --muted (antes 4,49:1, abaixo do AA) */
 
     --accent: 10 85% 46%;
     --accent-foreground: 0 0% 100%;

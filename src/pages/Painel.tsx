@@ -38,7 +38,7 @@ import { formatarData, formatarReais } from "@/lib/formatos";
 import { mensagemErro } from "@/lib/erros";
 
 const ROTULO_STATUS: Record<string, { texto: string; classe: string }> = {
-  ATIVO: { texto: "Ativo", classe: "bg-success/15 text-success border-success/30" },
+  ATIVO: { texto: "Ativo", classe: "bg-success/15 text-success-texto border-success/30" },
   PAUSADO: { texto: "Pausado", classe: "bg-muted text-muted-foreground border-border" },
   ENCERRADO: { texto: "Encerrado", classe: "bg-secondary text-secondary-foreground border-border" },
   EXPIRADO: { texto: "Expirado", classe: "bg-destructive/10 text-destructive border-destructive/30" },

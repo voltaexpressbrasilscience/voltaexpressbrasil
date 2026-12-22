@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -214,13 +214,14 @@ const CriarAnuncioPage = () => {
             <p className="text-muted-foreground">Anuncie o caminhão com a rota que você vai fazer, ou a carga que precisa enviar. O anúncio aparece na hora para o outro lado.</p>
           </div>
 
-          <Tabs value={tipoAnuncio} onValueChange={(v) => setTipoAnuncio(v as "V" | "C")} className="mb-6">
-            <TabsList className="grid w-full grid-cols-2">
+          <Tabs value={tipoAnuncio} onValueChange={(v) => setTipoAnuncio(v as "V" | "C")}>
+            <TabsList className="mb-6 grid w-full grid-cols-2">
               <TabsTrigger value="V" className="gap-2"><Truck className="h-4 w-4" aria-hidden="true" />Tenho caminhão</TabsTrigger>
               <TabsTrigger value="C" className="gap-2"><Package className="h-4 w-4" aria-hidden="true" />Tenho carga</TabsTrigger>
             </TabsList>
-          </Tabs>
 
+          {/* C8: o formulário é o painel da aba ativa; antes a aba apontava para um painel que não existia. */}
+          <TabsContent value={tipoAnuncio} className="mt-0">
           <form onSubmit={handleSubmit} className="space-y-6">
             <Card className="border-border shadow-card">
               <CardHeader>
@@ -426,6 +427,8 @@ const CriarAnuncioPage = () => {
               {loading ? "Publicando..." : "Publicar anúncio"}
             </Button>
           </form>
+          </TabsContent>
+          </Tabs>
         </div>
       </main>
       <Footer />

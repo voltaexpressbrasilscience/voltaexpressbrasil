@@ -84,6 +84,7 @@ const BuscarPage = () => {
           <div className="relative mb-6">
             <SearchIcon className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
             <Input
+              aria-label="Buscar por cidade ou nome"
               placeholder="Buscar por cidade ou nome..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -118,7 +119,7 @@ const BuscarPage = () => {
                       </div>
                       <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
                       <Select value={sortBy} onValueChange={setSortBy}>
-                        <SelectTrigger className="w-[200px] bg-card">
+                        <SelectTrigger aria-label="Ordenar por" className="w-[200px] bg-card">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
