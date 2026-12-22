@@ -39,6 +39,8 @@
     --success-texto: 145 63% 26%;
     --accent-texto: 10 85% 40%;
     --accent-hover: 10 85% 40%; /* C8: botão laranja com o mouse em cima; mais escuro, não mais claro (era 4,19:1) */
+    --primary-hover: 221 85% 35%; /* os botões azul e vermelho também escurecem com o mouse em cima */
+    --destructive-hover: 0 72% 35%;
 
     --destructive: 0 72% 42%; /* v3: 6:1 com branco (antes 3,8:1, abaixo do AA em texto) */
     --destructive-foreground: 0 0% 100%;

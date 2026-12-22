@@ -92,7 +92,7 @@ const CamposTrajeto = ({ prefixo, valor, onChange }: { prefixo: string; valor: T
   return (
     <>
       {LADOS.map(({ lado, cidade, uf, ponto }) => (
-        <div key={lado} className="grid grid-cols-[1fr_96px] gap-2">
+        <div key={lado} className="grid grid-cols-[minmax(0,1fr)_96px] gap-2">
           <div>
             <Label htmlFor={`${prefixo}-${lado}-cidade`} className="text-xs text-muted-foreground">
               Cidade de {lado}
@@ -302,9 +302,10 @@ const MatchingPage = () => {
               <TabsTrigger value="empresa" className="gap-2"><Package className="h-4 w-4" aria-hidden="true" />Encontrar caminhão</TabsTrigger>
             </TabsList>
 
-            <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-              <div>
-                <TabsContent value="motorista" className="mt-0">
+            <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+              {/* min-w-0: proteção extra para o formulário não alargar a página no celular. */}
+              <div className="min-w-0">
+                <TabsContent value="motorista" tabIndex={-1} className="mt-0">
                   <Card className="border-border shadow-card">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-lg"><Truck className="h-5 w-5 text-accent" aria-hidden="true" />Meu caminhão e minha rota</CardTitle>
@@ -339,7 +340,7 @@ const MatchingPage = () => {
                         </Button>
                         <div className="space-y-2 rounded-lg border border-dashed border-border p-3">
                           <p className="text-xs text-muted-foreground">Parado e procurando carga? Use a sua localização atual.</p>
-                          <div className="grid grid-cols-[96px_1fr] gap-2">
+                          <div className="grid gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
                             <div>
                               <Label htmlFor="m-raio-perto" className="sr-only">Raio da busca</Label>
                               <Select value={raioPerto} onValueChange={setRaioPerto}>
@@ -357,7 +358,7 @@ const MatchingPage = () => {
                   </Card>
                 </TabsContent>
 
-                <TabsContent value="empresa" className="mt-0">
+                <TabsContent value="empresa" tabIndex={-1} className="mt-0">
                   <Card className="border-border shadow-card">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-lg"><Package className="h-5 w-5 text-accent" aria-hidden="true" />Minha carga</CardTitle>
@@ -396,7 +397,7 @@ const MatchingPage = () => {
                 </TabsContent>
               </div>
 
-              <section aria-live="polite" aria-busy={loading} className="space-y-4">
+              <section aria-live="polite" aria-busy={loading} className="min-w-0 space-y-4">
                 {temMapa && !loading && (
                   <Card className="overflow-hidden border-border shadow-card">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 text-sm">

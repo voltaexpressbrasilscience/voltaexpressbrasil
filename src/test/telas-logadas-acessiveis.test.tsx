@@ -59,7 +59,7 @@ describe("telas com login acessíveis (C8)", () => {
 
   it("card: abrir detalhes e ter interesse são botões separados, um fora do outro", () => {
     render(<MemoryRouter><AnuncioCard anuncio={ANUNCIO} /></MemoryRouter>);
-    const abrir = screen.getByRole("button", { name: /Carga de São Paulo\/SP para Juiz de Fora\/MG ?\. Abrir detalhes/ });
+    const abrir = screen.getByRole("button", { name: /Carga de São Paulo\/SP para Juiz de Fora\/MG \(abrir detalhes\)$/ });
     expect(screen.getByRole("button", { name: /Tenho interesse/ })).toBeInTheDocument();
     for (const b of screen.getAllByRole("button")) expect(within(b).queryByRole("button")).toBeNull();
     fireEvent.click(abrir);
@@ -71,6 +71,7 @@ describe("telas com login acessíveis (C8)", () => {
     const aba = screen.getByRole("tab", { selected: true });
     const painel = document.getElementById(aba.getAttribute("aria-controls")!);
     expect(painel).toHaveAttribute("role", "tabpanel");
+    expect(painel).toHaveAttribute("tabindex", "-1"); // o painel começa com um campo: sem parada de Tab a mais
     expect(within(painel!).getByLabelText("Placa")).toBeInTheDocument();
   });
 
@@ -93,7 +94,7 @@ describe("telas com login acessíveis (C8)", () => {
       };
       return 0.2126 * canal(0) + 0.7152 * canal(8) + 0.0722 * canal(4);
     };
-    for (const cor of ["accent-hover", "whatsapp-hover"]) expect(1.05 / (lum(cor) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    for (const cor of ["accent-hover", "whatsapp-hover", "primary-hover", "destructive-hover"]) expect(1.05 / (lum(cor) + 0.05)).toBeGreaterThanOrEqual(4.5);
     for (const p of ["Matching", "CriarAnuncio", "Painel", "Perfil"]) expect(ler(`pages/${p}.tsx`)).not.toContain("hover:bg-accent/90");
     expect((lum("muted") + 0.05) / (lum("muted-foreground") + 0.05)).toBeGreaterThanOrEqual(4.5);
     expect(ler("components/anuncio/BotaoInteresse.tsx")).toContain("hover:bg-whatsapp-hover");

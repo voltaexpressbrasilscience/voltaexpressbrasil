@@ -69,7 +69,7 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
               <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="para" />
               <MapPin className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="font-semibold text-foreground">{destinoLabel}</span>
-              <span className="sr-only">. Abrir detalhes</span>
+              <span className="sr-only">(abrir detalhes)</span>
             </button>
 
             <div className="flex flex-wrap gap-2">

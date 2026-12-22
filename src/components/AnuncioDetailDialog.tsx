@@ -4,7 +4,7 @@
  * v3 (M1): o mapa desenha a rota gravada no anúncio (vt_rota_anuncio), sem pedir outra ao Google.
  * v3 (Q6): a referência usa o valor por km do tipo de veículo, quando cadastrado.
  */
-import { lazy, Suspense, useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Truck, Package, MapPin, Calendar, Snowflake, ArrowRight, Route, Repeat } from "lucide-react";
@@ -29,6 +29,8 @@ interface AnuncioDetailDialogProps {
 /* Diálogo de detalhe; a distância vem do anúncio ou, se faltar, da Edge Function. */
 const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialogProps) => {
   const [distanceKm, setDistanceKm] = useState<number | null>(null);
+  // C8: quem abriu o detalhe (cartão ou ponto do mapa) recebe o foco de volta ao fechar.
+  const quemAbriu = useRef<HTMLElement | null>(null);
   // undefined = ainda consultando (o mapa espera, para não pedir a rota ao Google à toa); null = sem rota gravada.
   const [polyline, setPolyline] = useState<string | null | undefined>(undefined);
   const valorKm = useValorReferenciaKm(anuncio?.tipo_veiculo);
@@ -70,7 +72,16 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto p-0">
+      <DialogContent
+        className="max-h-[90vh] max-w-4xl overflow-y-auto p-0"
+        onOpenAutoFocus={() => {
+          quemAbriu.current = document.activeElement as HTMLElement | null;
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          quemAbriu.current?.focus();
+        }}
+      >
         <DialogHeader className="p-6 pb-0">
           <DialogTitle className="flex flex-wrap items-center gap-2">
             <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${isVeiculo ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"}`}>

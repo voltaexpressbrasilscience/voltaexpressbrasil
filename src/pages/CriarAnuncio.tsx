@@ -221,7 +221,7 @@ const CriarAnuncioPage = () => {
             </TabsList>
 
           {/* C8: o formulário é o painel da aba ativa; antes a aba apontava para um painel que não existia. */}
-          <TabsContent value={tipoAnuncio} className="mt-0">
+          <TabsContent value={tipoAnuncio} tabIndex={-1} className="mt-0">
           <form onSubmit={handleSubmit} className="space-y-6">
             <Card className="border-border shadow-card">
               <CardHeader>
