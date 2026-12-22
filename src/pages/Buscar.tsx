@@ -11,6 +11,7 @@ import SearchFilters from "@/components/SearchFilters";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { tiposVeiculo, tiposCarroceria, estados } from "@/lib/catalogos";
+import { LimiteDoMapa } from "@/components/LimiteDeErro";
 import { buscarAnuncios, type AnuncioCompleto } from "@/lib/anuncio-service";
 
 const MapaOportunidades = lazy(() => import("@/components/MapaOportunidades"));
@@ -138,9 +139,9 @@ const BuscarPage = () => {
                       <p className="text-sm text-muted-foreground/60">Tente ajustar os filtros</p>
                     </div>
                   ) : visao === "mapa" ? (
-                    <Suspense fallback={<div className="h-[420px] w-full animate-pulse rounded-lg bg-muted" />}>
+                    <LimiteDoMapa><Suspense fallback={<div className="h-[420px] w-full animate-pulse rounded-lg bg-muted" />}>
                       <MapaOportunidades anuncios={sorted} />
-                    </Suspense>
+                    </Suspense></LimiteDoMapa>
                   ) : (
                     <div className="grid gap-4 sm:grid-cols-2">
                       {sorted.map((a) => (

@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { LimiteDaTela } from "@/components/LimiteDeErro";
 const Index = lazy(() => import("./pages/Index")); /*import Index from "./pages/Index";*/
 
 const Buscar = lazy(() => import("./pages/Buscar"));
@@ -40,6 +41,7 @@ const App = () => (
     <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <LimiteDaTela>
           <Suspense fallback={<Carregando />}>
             <Routes>
               <Route path="/" element={<Index />} />
@@ -57,6 +59,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
+          </LimiteDaTela>
         </AuthProvider>
       </BrowserRouter>
   </QueryClientProvider>

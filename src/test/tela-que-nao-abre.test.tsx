@@ -1,0 +1,155 @@
+/* C6: uma tela que não baixa mostra um aviso com saída, recarrega sozinha no máximo 1 vez, e o mapa não derruba a tela. */
+import { lazy, Suspense, useState, type ReactNode } from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { LimiteDaTela, LimiteDoMapa } from "@/components/LimiteDeErro";
+import { arquivoNaoBaixou, pagina, reservarRecarga } from "@/lib/recarga";
+
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null, session: null, loading: false, signOut: vi.fn() }) }));
+
+const NAO_BAIXOU = "Failed to fetch dynamically imported module: /assets/Painel-abc.js";
+const quebra = (mensagem: string) => lazy(() => Promise.reject(new TypeError(mensagem)));
+const abrir = (tela: ReactNode, caminho = "/painel") =>
+  render(
+    <MemoryRouter initialEntries={[caminho]}>
+      <Link to="/termos">Sair daqui</Link>
+      <LimiteDaTela>
+        <Suspense fallback={<p>Carregando a tela</p>}>
+          <Routes>
+            <Route path="/termos" element={<h1>Termos</h1>} />
+            <Route path="*" element={tela} />
+          </Routes>
+        </Suspense>
+      </LimiteDaTela>
+    </MemoryRouter>,
+  );
+const rede = (responde: boolean) => vi.stubGlobal("fetch", vi.fn(() => (responde ? Promise.resolve({ ok: true }) : Promise.reject(new TypeError("Failed to fetch")))));
+
+let recarregar: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  sessionStorage.clear();
+  recarregar = vi.spyOn(pagina, "recarregar").mockImplementation(() => undefined);
+  vi.spyOn(console, "error").mockImplementation(() => undefined); // o React registra o erro que o teste provoca
+});
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+describe("tela que não abre", () => {
+  it("caminho normal: a tela aparece, sem aviso, sem pedido a mais e sem recarregar", async () => {
+    rede(true);
+    abrir(<h1>Painel</h1>);
+    expect(screen.getByRole("heading", { name: "Painel" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(recarregar).not.toHaveBeenCalled();
+  });
+
+  it("depois de uma publicação: recarrega sozinha 1 vez; se falhar de novo, avisa em vez de repetir", async () => {
+    rede(true);
+    const Tela = quebra(NAO_BAIXOU);
+    const { unmount } = abrir(<Tela />);
+    await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+    unmount(); // a página recarregou
+    const DeNovo = quebra(NAO_BAIXOU);
+    abrir(<DeNovo />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível abrir esta tela");
+    expect(recarregar).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem internet: não recarrega sozinha; avisa, com foco, cabeçalho e as 2 saídas", async () => {
+    rede(false);
+    const Tela = quebra(NAO_BAIXOU);
+    abrir(<Tela />);
+    const aviso = await screen.findByRole("alert");
+    expect(aviso).toHaveFocus();
+    expect(recarregar).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Ir para a página inicial" })).toHaveAttribute("href", "/");
+    expect(await screen.findByRole("button", { name: /menu/i })).toBeInTheDocument(); // o cabeçalho de verdade
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await waitFor(() => expect(aviso).toHaveTextContent("Ainda sem resposta. Confira a sua internet"));
+    expect(recarregar).not.toHaveBeenCalled();
+    rede(true);
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
+  });
+
+  it("um erro da própria tela avisa logo, sem recarregar sozinha", async () => {
+    rede(true);
+    const Tela = () => { throw new Error("x is not a function"); };
+    abrir(<Tela />);
+    expect(await screen.findByRole("alert")).toHaveFocus();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(recarregar).not.toHaveBeenCalled();
+  });
+
+  it("ir para outra tela tira o aviso", async () => {
+    rede(false);
+    const Tela = quebra(NAO_BAIXOU);
+    abrir(<Tela />);
+    await screen.findByRole("alert");
+    act(() => fireEvent.click(screen.getByRole("link", { name: "Sair daqui" })));
+    expect(screen.getByRole("heading", { name: "Termos" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("sair enquanto confere a rede não recarrega a tela nova", async () => {
+    let responder: (r: unknown) => void = () => undefined;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise((ok) => { responder = ok; })));
+    const Tela = quebra(NAO_BAIXOU);
+    abrir(<Tela />);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    act(() => fireEvent.click(screen.getByRole("link", { name: "Sair daqui" })));
+    await act(async () => responder({ ok: true }));
+    expect(recarregar).not.toHaveBeenCalled();
+  });
+});
+
+describe("mapa que não abre", () => {
+  it("avisa no lugar do mapa, e o que a pessoa preencheu continua", async () => {
+    rede(true);
+    const Mapa = quebra(NAO_BAIXOU);
+    const Busca = () => {
+      const [ver, setVer] = useState(false);
+      return (<><input aria-label="Origem" /><button onClick={() => setVer(true)}>Ver mapa</button>{ver && <LimiteDoMapa><Suspense fallback={null}><Mapa /></Suspense></LimiteDoMapa>}</>);
+    };
+    abrir(<Busca />);
+    fireEvent.change(screen.getByLabelText("Origem"), { target: { value: "Juiz de Fora" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ver mapa" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("O mapa não abriu.");
+    expect(screen.getByLabelText("Origem")).toHaveValue("Juiz de Fora");
+    expect(recarregar).not.toHaveBeenCalled();
+  });
+
+  it("todo carregamento sob demanda do app está dentro de um limite", () => {
+    const ler = (f: string) => readFileSync(resolve(__dirname, "..", f), "utf8");
+    for (const f of ["pages/Buscar.tsx", "pages/Matching.tsx", "components/AnuncioDetailDialog.tsx"]) {
+      expect(ler(f).match(/<Suspense/g)).toHaveLength(1);
+      expect(ler(f)).toMatch(/<LimiteDoMapa><Suspense[\s\S]*<\/Suspense><\/LimiteDoMapa>/);
+    }
+    expect(ler("App.tsx")).toMatch(/<LimiteDaTela>\s*<Suspense[\s\S]*<\/Suspense>\s*<\/LimiteDaTela>/);
+  });
+});
+
+describe("recarga sozinha", () => {
+  it("no máximo 1 a cada 10 minutos", () => {
+    const t = 1_800_000_000_000;
+    expect(reservarRecarga("/painel", t)).toBe(true);
+    expect(reservarRecarga("/painel", t + 1000)).toBe(false);
+    expect(reservarRecarga("/matching", t + 9 * 60_000)).toBe(false);
+    expect(reservarRecarga("/painel", t + 11 * 60_000)).toBe(true);
+  });
+
+  it("nunca na senha nova, nem se o navegador não guarda a marca", () => {
+    expect(reservarRecarga("/reset-password")).toBe(false);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("bloqueado"); });
+    expect(reservarRecarga("/painel")).toBe(false);
+  });
+
+  it("reconhece a mensagem de cada navegador, e não um erro comum", () => {
+    for (const m of [NAO_BAIXOU, "error loading dynamically imported module: x", "Importing a module script failed.", "Unable to preload CSS for /assets/x.css"]) expect(arquivoNaoBaixou(new TypeError(m))).toBe(true);
+    for (const e of [new TypeError("Failed to fetch"), new Error("x is undefined"), null]) expect(arquivoNaoBaixou(e)).toBe(false);
+  });
+});

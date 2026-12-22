@@ -16,6 +16,7 @@ import { useValorReferenciaKm, formatarValorKm, valorDeReferencia } from "@/lib/
 import ScoreBadge from "./anuncio/ScoreBadge";
 import Motivos from "./anuncio/Motivos";
 import Anunciante from "./anuncio/Anunciante";
+import { LimiteDoMapa } from "@/components/LimiteDeErro";
 import BotaoInteresse from "./anuncio/BotaoInteresse";
 
 const RouteMap = lazy(() => import("./RouteMap"));
@@ -150,7 +151,7 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
         </div>
 
         <div className="h-[360px] w-full border-t border-border sm:h-[400px]">
-          <Suspense fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
+          <LimiteDoMapa><Suspense fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
             {polyline === undefined ? (
               <div className="h-full w-full animate-pulse bg-muted" />
             ) : (
@@ -163,7 +164,7 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
               polyline={polyline}
             />
             )}
-          </Suspense>
+          </Suspense></LimiteDoMapa>
         </div>
 
         <div className="p-6 pt-4">

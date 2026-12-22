@@ -29,6 +29,7 @@ import { posicaoAtual } from "@/lib/geo-service";
 import { pontoDe, type Ponto } from "@/lib/geo";
 import type { AnuncioCompleto } from "@/lib/anuncio-service";
 import CidadeAutocomplete from "@/components/CidadeAutocomplete";
+import { LimiteDoMapa } from "@/components/LimiteDeErro";
 import type { PontoMapa } from "@/components/RouteMap";
 
 const RouteMap = lazy(() => import("@/components/RouteMap"));
@@ -428,7 +429,7 @@ const MatchingPage = () => {
                       {resultado && <span className="text-xs text-muted-foreground">{textoModo(resultado)}</span>}
                     </div>
                     <div className="h-[300px] sm:h-[380px]">
-                      <Suspense fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
+                      <LimiteDoMapa><Suspense fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
                         <RouteMap
                           origemCidade={ehPerto ? "" : trajetoPesquisado?.origemCidade ?? ""}
                           origemEstado={ehPerto ? "" : trajetoPesquisado?.origemEstado ?? ""}
@@ -440,7 +441,7 @@ const MatchingPage = () => {
                           centro={resultado?.perto ?? null}
                           pontos={resultado ? pontosDoMapa(resultado.anuncios) : []}
                         />
-                      </Suspense>
+                      </Suspense></LimiteDoMapa>
                     </div>
                   </Card>
                 )}
