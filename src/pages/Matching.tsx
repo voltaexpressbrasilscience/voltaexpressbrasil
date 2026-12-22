@@ -4,7 +4,7 @@
  * Resultados ordenados pelo score (0–100), com o motivo de cada match e o mapa da rota pesquisada.
  * v3: cidade com sugestões do IBGE (M3), mapa com a faixa de busca e os resultados (M2), "perto de mim" (M5).
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -169,6 +169,14 @@ const MatchingPage = () => {
   const [loading, setLoading] = useState(false);
   const [resultado, setResultado] = useState<ResultadoMatch | null>(null);
   const [trajetoPesquisado, setTrajetoPesquisado] = useState<Trajeto | null>(null);
+
+  // No celular, o resultado nasce abaixo do formulário e o aviso cobria o 1º cartão: a tela vai até ele, com o foco no título.
+  const tituloResultado = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!resultado || !window.matchMedia("(max-width: 1023px)").matches) return;
+    tituloResultado.current?.focus({ preventScroll: true });
+    tituloResultado.current?.scrollIntoView({ block: "start" });
+  }, [resultado]);
 
   const avisar = (r: ResultadoMatch, rotulo: string) => {
     const n = r.anuncios.length;
@@ -455,17 +463,17 @@ const MatchingPage = () => {
                 ) : resultado.anuncios.length === 0 ? (
                   <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
                     <MapPin className="mb-4 h-12 w-12 text-muted-foreground/40" aria-hidden="true" />
-                    <p className="text-lg font-medium text-foreground">Nenhum resultado compatível agora</p>
+                    <h2 ref={tituloResultado} tabIndex={-1} className="scroll-mt-20 font-body text-lg font-medium tracking-normal text-foreground">Nenhum resultado compatível agora</h2>
                     <p className="mt-1 max-w-md text-sm text-muted-foreground">
                       Amplie as datas, retire a UF ou publique seu anúncio: ele passa a aparecer para o outro lado automaticamente.
                     </p>
                   </div>
                 ) : (
                   <>
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <h2 ref={tituloResultado} tabIndex={-1} className="flex scroll-mt-20 items-center gap-2 font-body text-sm font-normal tracking-normal text-muted-foreground">
                       <Info className="h-4 w-4" aria-hidden="true" />
                       {resultado.anuncios.length} resultado(s), do melhor para o pior encaixe
-                    </p>
+                    </h2>
                     <div className="grid gap-4 sm:grid-cols-2">
                       {resultado.anuncios.map((a) => <AnuncioCard key={a.id} anuncio={a} />)}
                     </div>
