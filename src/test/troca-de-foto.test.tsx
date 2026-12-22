@@ -116,7 +116,7 @@ describe("troca de foto no Perfil", () => {
     const { container } = render(<MemoryRouter><PerfilPage /></MemoryRouter>);
     fireEvent.error(await screen.findByRole("img", { name: "Veículo" }));
     expect(screen.queryByRole("img", { name: "Veículo" })).toBeNull();
-    expect(screen.getByText("A foto não abriu. Recarregue a página.")).toBeInTheDocument();
+    expect(screen.getByText("A foto não abriu. Recarregue a página ou envie de novo.")).toBeInTheDocument();
     fireEvent.change(container.querySelectorAll('input[type="file"]')[1], { target: { files: [new File(["x"], "nova.jpg")] } });
     expect(await screen.findByRole("img", { name: "Veículo" })).toHaveAttribute("src", expect.stringMatching(/veiculo-\d{6,}\.jpg$/));
   });
@@ -149,7 +149,8 @@ it("só apaga a anterior se ela for do mesmo site da nova", async () => {
 
 it("na dúvida sobre a gravação, considera que ela pode ter dado certo", () => {
   for (const code of ["42501", "23514", "22P02", "P0001", "PGRST204", "PGRST301"]) expect(gravacaoRecusada({ code })).toBe(true);
-  for (const code of ["", undefined, "ECONNRESET", "08006", "57014", "PGRST001"]) expect(gravacaoRecusada({ code })).toBe(false);
+  // "23" sozinho: o número que o navegador dá ao tempo esgotado, não um código do banco.
+  for (const code of ["", undefined, "23", "ECONNRESET", "08006", "57014", "PGRST001"]) expect(gravacaoRecusada({ code })).toBe(false);
 });
 
 describe("caminhoDaFoto: na dúvida, não apaga", () => {

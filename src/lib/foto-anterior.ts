@@ -33,7 +33,7 @@ export async function apagarFotoAnterior(urlAnterior: string | null, urlNova: st
  * a gravação pode ter dado certo: a foto pode estar em uso e tem de ficar.
  * Códigos: 22, 23, 42 e P0 são recusas do Postgres; PGRST1 a PGRST3, da API.
  */
-export const gravacaoRecusada = (erro: { code?: string } | null) => !erro || /^(22|23|42|P0|PGRST[1-3])/.test(erro.code ?? "");
+export const gravacaoRecusada = (erro: { code?: string } | null) => !erro || /^((22|23|42|P0)[0-9A-Z]{3}|PGRST[1-3]\d\d)$/.test(erro.code ?? "");
 
 /** Apaga a foto que subiu, mas não foi gravada. Chame só se gravacaoRecusada. */
 export const descartarFotoNova = (caminho: string) => apagar(caminho, "A foto que não foi gravada");

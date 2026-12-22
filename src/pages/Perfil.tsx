@@ -242,7 +242,7 @@ const PerfilPage = () => {
                   />
                 ) : (
                   <div className="mb-4 flex h-48 items-center justify-center rounded-lg border border-dashed border-border bg-muted/50">
-                    <p className="text-sm text-muted-foreground">{fotoVeiculoUrl ? "A foto não abriu. Recarregue a página." : "Nenhuma foto do veículo"}</p>
+                    <p className="text-sm text-muted-foreground">{fotoVeiculoUrl ? "A foto não abriu. Recarregue a página ou envie de novo." : "Nenhuma foto do veículo"}</p>
                   </div>
                 )}
                 <input
