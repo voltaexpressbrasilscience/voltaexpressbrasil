@@ -11,6 +11,13 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" },
 vi.stubEnv("VITE_GOOGLE_MAPS_BROWSER_KEY", ""); // sem chave: mapa reserva
 vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 
+/*
+ * Os 2 primeiros testes carregam a tela com import() dentro deles, e esse tempo conta no limite. Medido em 22/12/2026:
+ * 0,4 s com o computador livre e até 8,2 s com 6 suítes ao mesmo tempo; desenhar e conferir, juntos, até 3 s.
+ * Por isso 15 s só aqui: o limite geral continua em 5 s, para acusar um teste que fique lento de verdade.
+ */
+const CARREGAR_A_TELA = 15000;
+
 const anuncio = (id: string, origem: string, destino: string) => ({
   id, tipo_anuncio: "C", origem_cidade: origem, origem_estado: "SP", destino_cidade: destino, destino_estado: "MG",
   refrigerado: false, valor_sugerido: 3500, data_inicio: "2026-12-23", data_fim: "2026-12-26", nome_usuario: "Empresa Teste", telefone: "",
@@ -32,7 +39,7 @@ it("numa lista, cada Tenho interesse tem o seu nome e começa pelo texto à vist
   expect(data.parentElement).toHaveClass("flex-wrap"); // o prazo desce inteiro para a linha de baixo
   expect(data.nextElementSibling!.textContent).toMatch(/^Vence/); // sem " · " solto no começo da linha
   vi.useRealTimers();
-});
+}, CARREGAR_A_TELA);
 
 it("Match: do título da página aos formulários, sem pular nível", async () => {
   const { default: Matching } = await import("@/pages/Matching");
@@ -42,7 +49,7 @@ it("Match: do título da página aos formulários, sem pular nível", async () =
   expect(niveis.length).toBeGreaterThan(1);
   niveis.forEach((n, i) => expect(n).toBeLessThanOrEqual((niveis[i - 1] ?? 0) + 1));
   expect(screen.getByRole("heading", { level: 2, name: "Meu caminhão e minha rota" })).toBeInTheDocument();
-});
+}, CARREGAR_A_TELA);
 
 it("mapa reserva: diz quantos resultados há, sem dizer de que lado a lista está", async () => {
   const { default: RouteMap } = await import("@/components/RouteMap");

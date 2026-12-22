@@ -61,6 +61,7 @@ describe("tela que não abre", () => {
     expect(recarregar).toHaveBeenCalledTimes(1);
   });
 
+  // 15 s só neste: ele espera o cabeçalho carregar. Medido em 22/12/2026: 0,2 s livre e até 4,9 s com 6 suítes ao mesmo tempo.
   it("sem internet: não recarrega sozinha; avisa, com foco, cabeçalho e as 2 saídas", async () => {
     rede(false);
     const Tela = quebra(NAO_BAIXOU);
@@ -73,14 +74,14 @@ describe("tela que não abre", () => {
     expect(explicacao).toHaveAttribute("aria-live", "polite");
     expect(recarregar).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Ir para a página inicial" })).toHaveAttribute("href", "/");
-    expect(await screen.findByRole("button", { name: /menu/i }, { timeout: 3000 })).toBeInTheDocument(); // o cabeçalho de verdade
+    expect(await screen.findByRole("button", { name: /menu/i }, { timeout: 10000 })).toBeInTheDocument(); // o cabeçalho de verdade, que baixa à parte
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     await waitFor(() => expect(explicacao).toHaveTextContent("Ainda sem resposta. Confira a sua internet"));
     expect(recarregar).not.toHaveBeenCalled();
     rede(true);
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
-  });
+  }, 15000);
 
   it("um erro da própria tela avisa logo, sem recarregar sozinha", async () => {
     rede(true);
