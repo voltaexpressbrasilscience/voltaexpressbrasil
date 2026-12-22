@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { mensagemErro } from "@/lib/erros";
+import { apagarFotoAnterior } from "@/lib/foto-anterior";
 import { nomePersona } from "@/lib/personas";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
 import { erroDocumentos, soDigitos, whatsappParaGravar } from "@/lib/documentos";
@@ -142,17 +143,20 @@ const PerfilPage = () => {
       .getPublicUrl(path);
 
     const column = type === "perfil" ? "foto_url" : "foto_veiculo_url";
-    const { error: dbErr } = await supabase
+    // O select confirma que a linha foi mesmo gravada: sem ele, "nenhuma linha alterada" também volta sem erro.
+    const { data: gravado, error: dbErr } = await supabase
       .from("vt_usuario")
       .update({ [column]: urlData.publicUrl })
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .select("user_id");
 
-    if (dbErr) {
+    if (dbErr || !gravado?.length) {
       toast.error("Não foi possível salvar a foto", { description: "Tente de novo em instantes." });
     } else {
       if (type === "perfil") setFotoUrl(urlData.publicUrl);
       else setFotoVeiculoUrl(urlData.publicUrl);
       toast.success("Foto atualizada!");
+      void apagarFotoAnterior(type === "perfil" ? fotoUrl : fotoVeiculoUrl, path, user.id, type);
     }
     setter(false);
   };
