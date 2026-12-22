@@ -31,7 +31,7 @@ export async function siteResponde(): Promise<boolean> {
  * O link de senha nova só vale uma vez, então essa tela nunca recarrega sozinha.
  */
 export function reservarRecarga(caminho: string, agora = Date.now()): boolean {
-  if (caminho === "/reset-password") return false;
+  if (/^\/reset-password\/*$/i.test(caminho)) return false; // o roteador aceita maiúsculas e a barra no fim
   try {
     const ultima = Number(sessionStorage.getItem(CHAVE) ?? 0);
     if (ultima && agora - ultima < INTERVALO_MS) return false;

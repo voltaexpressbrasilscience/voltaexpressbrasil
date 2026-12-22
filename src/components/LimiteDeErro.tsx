@@ -41,7 +41,7 @@ const BOTAO = "inline-flex min-h-11 items-center justify-center rounded-md px-4 
 
 const TelaNaoAbriu = ({ erro, caminho }: { erro: unknown; caminho: string }) => {
   const [fase, setFase] = useState<"vendo" | "aviso" | "tentando" | "sem-resposta">(arquivoNaoBaixou(erro) ? "vendo" : "aviso");
-  const aviso = useRef<HTMLDivElement>(null);
+  const aviso = useRef<HTMLHeadingElement>(null);
 
   // A pessoa já saiu da tela anterior por conta própria: aqui não há formulário aberto para perder.
   useEffect(() => {
@@ -58,6 +58,15 @@ const TelaNaoAbriu = ({ erro, caminho }: { erro: unknown; caminho: string }) => 
   useEffect(() => {
     if (fase === "aviso") aviso.current?.focus();
   }, [fase]);
+
+  // O título da aba também avisa, e volta ao que era quando a pessoa sai do aviso.
+  const avisando = fase !== "vendo";
+  useEffect(() => {
+    if (!avisando) return;
+    const antes = document.title;
+    document.title = "Não foi possível abrir esta tela | Volta Express";
+    return () => { document.title = antes; };
+  }, [avisando]);
 
   const tentar = async () => {
     setFase("tentando");
@@ -76,9 +85,10 @@ const TelaNaoAbriu = ({ erro, caminho }: { erro: unknown; caminho: string }) => 
         {fase === "vendo" ? (
           <div role="status" aria-label="Carregando" className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-transparent" />
         ) : (
-          <div ref={aviso} tabIndex={-1} role="alert" className="w-full max-w-md rounded-lg border border-border bg-card p-6 text-center focus:outline-none">
-            <h1 className="mb-2 text-xl font-bold text-foreground">Não foi possível abrir esta tela</h1>
-            <p className="mb-6 text-muted-foreground">
+          <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 text-center">
+            {/* O foco no título já faz o leitor de tela falar o aviso, com a explicação; role="alert" junto falaria 2 vezes. */}
+            <h1 ref={aviso} tabIndex={-1} aria-describedby="tela-nao-abriu" className="mb-2 text-xl font-bold text-foreground focus:outline-none">Não foi possível abrir esta tela</h1>
+            <p id="tela-nao-abriu" aria-live="polite" className="mb-6 text-muted-foreground">
               {fase === "sem-resposta" ? "Ainda sem resposta. Confira a sua internet e tente de novo em instantes." : "Pode ter sido uma falha de internet ou uma atualização do site."}
             </p>
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">

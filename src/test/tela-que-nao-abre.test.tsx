@@ -26,6 +26,8 @@ const abrir = (tela: ReactNode, caminho = "/painel") =>
       </LimiteDaTela>
     </MemoryRouter>,
   );
+const TITULO = "Não foi possível abrir esta tela";
+const avisou = () => screen.findByRole("heading", { name: TITULO });
 const rede = (responde: boolean) => vi.stubGlobal("fetch", vi.fn(() => (responde ? Promise.resolve({ ok: true }) : Promise.reject(new TypeError("Failed to fetch")))));
 
 let recarregar: ReturnType<typeof vi.spyOn>;
@@ -41,7 +43,7 @@ describe("tela que não abre", () => {
     rede(true);
     abrir(<h1>Painel</h1>);
     expect(screen.getByRole("heading", { name: "Painel" })).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("heading", { name: TITULO })).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
     expect(recarregar).not.toHaveBeenCalled();
   });
@@ -51,11 +53,11 @@ describe("tela que não abre", () => {
     const Tela = quebra(NAO_BAIXOU);
     const { unmount } = abrir(<Tela />);
     await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("heading", { name: TITULO })).toBeNull();
     unmount(); // a página recarregou
     const DeNovo = quebra(NAO_BAIXOU);
     abrir(<DeNovo />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível abrir esta tela");
+    expect(await avisou()).toBeInTheDocument();
     expect(recarregar).toHaveBeenCalledTimes(1);
   });
 
@@ -63,13 +65,17 @@ describe("tela que não abre", () => {
     rede(false);
     const Tela = quebra(NAO_BAIXOU);
     abrir(<Tela />);
-    const aviso = await screen.findByRole("alert");
+    const aviso = await avisou();
     expect(aviso).toHaveFocus();
+    expect(aviso).toHaveAccessibleDescription("Pode ter sido uma falha de internet ou uma atualização do site.");
+    expect(screen.queryByRole("alert")).toBeNull(); // com o foco, o leitor de tela falaria 2 vezes
+    const explicacao = document.getElementById("tela-nao-abriu");
+    expect(explicacao).toHaveAttribute("aria-live", "polite");
     expect(recarregar).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Ir para a página inicial" })).toHaveAttribute("href", "/");
     expect(await screen.findByRole("button", { name: /menu/i })).toBeInTheDocument(); // o cabeçalho de verdade
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-    await waitFor(() => expect(aviso).toHaveTextContent("Ainda sem resposta. Confira a sua internet"));
+    await waitFor(() => expect(explicacao).toHaveTextContent("Ainda sem resposta. Confira a sua internet"));
     expect(recarregar).not.toHaveBeenCalled();
     rede(true);
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
@@ -80,19 +86,22 @@ describe("tela que não abre", () => {
     rede(true);
     const Tela = () => { throw new Error("x is not a function"); };
     abrir(<Tela />);
-    expect(await screen.findByRole("alert")).toHaveFocus();
+    expect(await avisou()).toHaveFocus();
     expect(fetch).not.toHaveBeenCalled();
     expect(recarregar).not.toHaveBeenCalled();
   });
 
-  it("ir para outra tela tira o aviso", async () => {
+  it("ir para outra tela tira o aviso, e o título da aba volta", async () => {
+    document.title = "Volta Express";
     rede(false);
     const Tela = quebra(NAO_BAIXOU);
     abrir(<Tela />);
-    await screen.findByRole("alert");
+    await avisou();
+    expect(document.title).toBe("Não foi possível abrir esta tela | Volta Express");
     act(() => fireEvent.click(screen.getByRole("link", { name: "Sair daqui" })));
     expect(screen.getByRole("heading", { name: "Termos" })).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.title).toBe("Volta Express");
+    expect(screen.queryByRole("heading", { name: TITULO })).toBeNull();
   });
 
   it("sair enquanto confere a rede não recarrega a tela nova", async () => {
@@ -143,7 +152,10 @@ describe("recarga sozinha", () => {
   });
 
   it("nunca na senha nova, nem se o navegador não guarda a marca", () => {
-    expect(reservarRecarga("/reset-password")).toBe(false);
+    for (const c of ["/reset-password", "/reset-password/", "/Reset-Password"]) expect(reservarRecarga(c)).toBe(false);
+    const esquece = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => undefined);
+    expect(reservarRecarga("/painel")).toBe(false);
+    esquece.mockRestore();
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("bloqueado"); });
     expect(reservarRecarga("/painel")).toBe(false);
   });
