@@ -37,6 +37,8 @@ const BotaoInteresse = ({ anuncio, size = "sm" }: { anuncio: AnuncioCompleto; si
     >
       {carregando ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
       Tenho interesse · WhatsApp
+      {/* Numa lista, cada botão diz de qual anúncio é (leitor de tela). */}
+      <span className="sr-only">, de {anuncio.origem_cidade} para {anuncio.destino_cidade}</span>
     </Button>
   );
 };

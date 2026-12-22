@@ -97,17 +97,18 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
 
             <Motivos motivos={anuncio.motivos} />
 
-            <div className="mt-auto flex items-end justify-between gap-3 border-t border-border pt-4">
-              <div className="min-w-0 space-y-1">
+            {/* Em tela estreita o valor desce para a linha de baixo, em vez de cortar o nome e quebrar a data. */}
+            <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
+              <div className="min-w-0 flex-1 basis-40 space-y-1">
                 <Anunciante nome={anuncio.nome_usuario} fotoUrl={anuncio.foto_url} />
-                <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Calendar className="h-3 w-3" aria-hidden="true" />
-                  {formatarData(anuncio.data_inicio)} – {formatarData(anuncio.data_fim)}
-                  {textoValidade(anuncio.data_fim) && <span className="font-medium text-foreground"> · {textoValidade(anuncio.data_fim)}</span>}
+                <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+                  <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="whitespace-nowrap">{formatarData(anuncio.data_inicio)} – {formatarData(anuncio.data_fim)}</span>
+                  {textoValidade(anuncio.data_fim) && <span className="whitespace-nowrap font-medium text-foreground"> · {textoValidade(anuncio.data_fim)}</span>}
                 </p>
               </div>
               {anuncio.valor_sugerido != null && (
-                <div className="shrink-0 text-right">
+                <div className="ml-auto shrink-0 text-right">
                   <p className="text-xs text-muted-foreground">Valor</p>
                   <p className="font-mono text-lg font-bold tabular-nums text-accent-texto">
                     {formatarReais(anuncio.valor_sugerido)}

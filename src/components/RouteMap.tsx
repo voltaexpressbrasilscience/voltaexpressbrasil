@@ -74,7 +74,7 @@ const RouteMapSemChave = (props: RouteMapProps) => {
         <p className="text-sm text-muted-foreground">{props.distanceKm.toLocaleString("pt-BR")} km de trajeto</p>
       ) : null}
       {props.pontos && props.pontos.length > 0 ? (
-        <p className="text-xs text-muted-foreground">{props.pontos.length} resultado(s) na lista ao lado</p>
+        <p className="text-xs text-muted-foreground">{props.pontos.length} resultado(s) na lista</p>
       ) : null}
       {temTrajeto && (
         <a

@@ -77,9 +77,10 @@ describe("telas com login acessíveis (C8)", () => {
     // Exceção conhecida: a home (pages/Index.tsx) ainda clareia; tirar daqui quando ela for corrigida.
     const telas = (readdirSync(resolve(__dirname, ".."), { recursive: true }) as string[])
       .map((a) => a.replace(/\\/g, "/"))
-      .filter((a) => a.endsWith(".tsx") && !a.startsWith("test/") && a !== "pages/Index.tsx");
+      .filter((a) => a.endsWith(".tsx") && !a.startsWith("test/") && a !== "pages/Index.tsx")
+      .filter((a) => a !== "components/ui/badge.tsx"); // o selo não é botão
     expect(telas).toEqual(expect.arrayContaining(["pages/Login.tsx", "pages/Cadastro.tsx", "components/ui/button.tsx"]));
-    expect(telas.filter((a) => /hover:bg-(accent|whatsapp|primary|destructive)\/90/.test(ler(a)))).toEqual([]);
+    expect(telas.filter((a) => /hover:bg-(accent|whatsapp|primary|destructive)\/[5-9]\d/.test(ler(a)))).toEqual([]);
   });
 
   it("Criar anúncio: a aba ativa aponta para o painel do formulário", () => {

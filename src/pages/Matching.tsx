@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
@@ -322,7 +322,7 @@ const MatchingPage = () => {
                 <TabsContent value="motorista" tabIndex={-1} className="mt-0">
                   <Card className="border-border shadow-card">
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-lg"><Truck className="h-5 w-5 text-accent" aria-hidden="true" />Meu caminhão e minha rota</CardTitle>
+                      <h2 className="flex items-center gap-2 text-lg font-semibold leading-none tracking-tight"><Truck className="h-5 w-5 text-accent" aria-hidden="true" />Meu caminhão e minha rota</h2>
                     </CardHeader>
                     <CardContent>
                       <form onSubmit={handleSearchMotorista} className="space-y-4">
@@ -375,7 +375,7 @@ const MatchingPage = () => {
                 <TabsContent value="empresa" tabIndex={-1} className="mt-0">
                   <Card className="border-border shadow-card">
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-lg"><Package className="h-5 w-5 text-accent" aria-hidden="true" />Minha carga</CardTitle>
+                      <h2 className="flex items-center gap-2 text-lg font-semibold leading-none tracking-tight"><Package className="h-5 w-5 text-accent" aria-hidden="true" />Minha carga</h2>
                     </CardHeader>
                     <CardContent>
                       <form onSubmit={handleSearchEmpresa} className="space-y-4">
