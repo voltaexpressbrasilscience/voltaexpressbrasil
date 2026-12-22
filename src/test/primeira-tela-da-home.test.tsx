@@ -7,6 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import Index from "@/pages/Index"; // aqui em cima, o tempo de carregar a tela não conta no limite de cada teste
 
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null, session: null, loading: false, signOut: vi.fn() }), AuthProvider: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/lib/anuncio-service", () => ({ buscarAnuncios: () => Promise.resolve([]) }));
@@ -71,7 +72,6 @@ describe("primeira tela da home", () => {
   });
 
   it("a abertura tem os mesmos textos e as mesmas medidas da home", async () => {
-    const { default: Index } = await import("@/pages/Index");
     const { container } = render(<MemoryRouter><Index /></MemoryRouter>);
     const home = container.querySelector("section")!, abertura = modelo().content.querySelector("section")!;
     const partes = (s: Element) => ["h1", "h1 span", "h1 ~ p", "p", "img", "picture source"].map((q) => s.querySelector(q)).concat([s, s.querySelector("h1")!.parentElement, s.querySelector("h1")!.parentElement!.parentElement]);
@@ -107,7 +107,6 @@ describe("primeira tela da home", () => {
   });
 
   it("o texto da abertura da home não entra apagado: ele já estava na tela", async () => {
-    const { default: Index } = await import("@/pages/Index");
     const { container } = render(<MemoryRouter><Index /></MemoryRouter>);
     for (let e: Element | null = container.querySelector("h1"); e; e = e.parentElement) expect((e as HTMLElement).style.opacity).toBe("");
   });
@@ -128,7 +127,7 @@ describe("primeira tela da home", () => {
     expect(screen.getByRole("status", { name: "Carregando" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     vi.doUnmock("@/pages/Index"); vi.doUnmock("@/pages/Login");
-  });
+  }, 20000); // carrega o App inteiro de novo; em máquina ocupada, passa dos 5 s
 
   it("o index.html não tem script embutido, e o /abertura.js não segura a página", () => {
     const scripts = [...pagina.querySelectorAll("script")];

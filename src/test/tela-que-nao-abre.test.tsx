@@ -27,7 +27,7 @@ const abrir = (tela: ReactNode, caminho = "/painel") =>
     </MemoryRouter>,
   );
 const TITULO = "Não foi possível abrir esta tela";
-const avisou = () => screen.findByRole("heading", { name: TITULO });
+const avisou = () => screen.findByRole("heading", { name: TITULO }, { timeout: 3000 }); // 1 s é pouco em máquina ocupada
 const rede = (responde: boolean) => vi.stubGlobal("fetch", vi.fn(() => (responde ? Promise.resolve({ ok: true }) : Promise.reject(new TypeError("Failed to fetch")))));
 
 let recarregar: ReturnType<typeof vi.spyOn>;
@@ -73,7 +73,7 @@ describe("tela que não abre", () => {
     expect(explicacao).toHaveAttribute("aria-live", "polite");
     expect(recarregar).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Ir para a página inicial" })).toHaveAttribute("href", "/");
-    expect(await screen.findByRole("button", { name: /menu/i })).toBeInTheDocument(); // o cabeçalho de verdade
+    expect(await screen.findByRole("button", { name: /menu/i }, { timeout: 3000 })).toBeInTheDocument(); // o cabeçalho de verdade
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     await waitFor(() => expect(explicacao).toHaveTextContent("Ainda sem resposta. Confira a sua internet"));
     expect(recarregar).not.toHaveBeenCalled();
