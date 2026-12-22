@@ -1,6 +1,6 @@
 /* C6: uma tela que não baixa mostra um aviso com saída, recarrega sozinha no máximo 1 vez, e o mapa não derruba a tela. */
 import { lazy, Suspense, useState, type ReactNode } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor as esperar } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -27,7 +27,14 @@ const abrir = (tela: ReactNode, caminho = "/painel") =>
     </MemoryRouter>,
   );
 const TITULO = "Não foi possível abrir esta tela";
-const avisou = () => screen.findByRole("heading", { name: TITULO }, { timeout: 3000 }); // 1 s é pouco em máquina ocupada
+// Em máquina ocupada, o foco e o título da aba chegam um instante depois do aviso, e 1 s de espera é pouco.
+const waitFor = <T,>(conferir: () => T) => esperar(conferir, { timeout: 3000 });
+const avisou = async () => {
+  const aviso = await screen.findByRole("heading", { name: TITULO }, { timeout: 3000 });
+  await waitFor(() => expect(document.title).toBe(`${TITULO} | Volta Express`));
+  await waitFor(() => expect(aviso).toHaveFocus());
+  return aviso;
+};
 const rede = (responde: boolean) => vi.stubGlobal("fetch", vi.fn(() => (responde ? Promise.resolve({ ok: true }) : Promise.reject(new TypeError("Failed to fetch")))));
 
 let recarregar: ReturnType<typeof vi.spyOn>;
