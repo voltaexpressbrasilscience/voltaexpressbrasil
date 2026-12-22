@@ -11,4 +11,5 @@ const kb = (arquivo: string) => statSync(resolve(__dirname, "../assets", arquivo
 describe("peso das imagens", () => {
   it("o logo tem até 20 KB", () => expect(kb("logo-volta-express.webp")).toBeLessThanOrEqual(20));
   it("a foto da home tem até 150 KB", () => expect(kb("hero-bg.webp")).toBeLessThanOrEqual(150));
+  it("a foto da home no celular tem até 45 KB", () => expect(kb("hero-bg-celular.webp")).toBeLessThanOrEqual(45));
 });

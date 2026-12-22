@@ -15,7 +15,7 @@ import AnuncioCard from "@/components/AnuncioCard";
 import SecaoIlustrativa from "@/components/home/SecaoIlustrativa";
 import { useAuth } from "@/contexts/AuthContext";
 import { buscarAnuncios, type AnuncioCompleto } from "@/lib/anuncio-service";
-import heroBg from "@/assets/hero-bg.webp";
+import { FOTO_DA_HOME } from "@/lib/abertura-da-home";
 
 const entrada = {
   initial: { opacity: 0, y: 16 },
@@ -72,7 +72,10 @@ const Index = () => {
           {/* Hero */}
           <section className="relative flex min-h-[560px] items-center overflow-hidden">
             <div className="absolute inset-0">
-              <img src={heroBg} alt="" className="h-full w-full object-cover" width={1920} height={1080} />
+              <picture>
+                <source media={FOTO_DA_HOME.mediaCelular} srcSet={FOTO_DA_HOME.celular} width={820} height={720} />
+                <img src={FOTO_DA_HOME.grande} alt="" className="h-full w-full object-cover" width={1920} height={1080} />
+              </picture>
               <div className="absolute inset-0 bg-gradient-hero opacity-90" />
             </div>
             <div className="container relative z-10 py-16 md:py-20">
