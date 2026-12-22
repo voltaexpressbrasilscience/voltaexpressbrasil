@@ -89,6 +89,23 @@ describe("primeira tela da home", () => {
     for (const b of [...lugar.children, ...botoes.children]) expect(b.className).toContain("min-h-12");
   });
 
+  it("a foto da abertura é a mesma que a home usa: com outra, o celular baixaria 2", () => {
+    const importada = (nome: string) => raiz("src/lib/abertura-da-home.ts").match(new RegExp(`import ${nome} from "@/(assets/[^"]+)"`))?.[1];
+    const foto = modelo().content.querySelector("img")!;
+    expect(importada("fotoGrande")).toBeTruthy();
+    expect(importada("fotoCelular")).toBeTruthy();
+    expect(foto.getAttribute("src")).toBe(`/src/${importada("fotoGrande")}`);
+    expect(modelo().content.querySelector("source")!.getAttribute("srcset")).toBe(`/src/${importada("fotoCelular")}`);
+    expect(foto.getAttribute("fetchpriority")).toBe("high");
+  });
+
+  it("a faixa de cima guarda a altura do cabeçalho: sem isso, a página pularia na troca", () => {
+    const faixa = modelo().content.querySelector("main")!.previousElementSibling!;
+    expect(raiz("src/components/Header.tsx")).toMatch(/<header className="[^"]*\bborder-b\b[^"]*">\s*<div className="[^"]*\bh-16\b/);
+    expect([...faixa.classList]).toContain("border-b");
+    expect(faixa.firstElementChild?.className).toBe("h-16");
+  });
+
   it("o texto da abertura da home não entra apagado: ele já estava na tela", async () => {
     const { default: Index } = await import("@/pages/Index");
     const { container } = render(<MemoryRouter><Index /></MemoryRouter>);
