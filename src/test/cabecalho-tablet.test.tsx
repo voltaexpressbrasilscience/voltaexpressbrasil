@@ -36,6 +36,12 @@ it("tablet em pé: o visitante vê o Criar conta ao lado do botão do menu; no c
   expect(link).toHaveClass("hidden", "md:inline-flex", "h-11", "lg:h-9");
   expect(link.closest(".hidden.lg\\:flex")).toBeNull(); // fora do bloco que só abre em 1024 px
   expect(link.nextElementSibling).toBe(screen.getByRole("button", { name: "Abrir menu" }));
+  // Com o menu aberto, o do menu só aparece no celular: nunca há 2 à vista.
+  fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+  const doMenu = screen.getAllByRole("link", { name: "Criar conta" }).filter((l) => l !== link);
+  expect(doMenu).toHaveLength(1);
+  expect(doMenu[0]).toHaveClass("md:hidden");
+  expect(doMenu[0]).toHaveAttribute("href", "/cadastro");
   unmount();
   auth.user = { id: "u1" };
   render(<MemoryRouter><Header /></MemoryRouter>);
@@ -56,4 +62,13 @@ it("Esc fecha o menu recolhido e devolve o foco ao botão; fechado, não rouba o
   const botao = screen.getByRole("button", { name: "Abrir menu" });
   expect(botao).toHaveFocus();
   expect(botao).toHaveAttribute("aria-expanded", "false");
+});
+
+it("Esc já tratado por algo dentro do menu não fecha o menu", () => {
+  render(<MemoryRouter><Header /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+  const perfil = screen.getAllByRole("button", { name: "Perfil" })[1];
+  perfil.addEventListener("keydown", (e) => e.preventDefault());
+  fireEvent.keyDown(perfil, { key: "Escape" });
+  expect(screen.getByRole("button", { name: "Fechar menu" })).toBeInTheDocument();
 });

@@ -88,7 +88,7 @@ const Index = () => {
                   A negociação é direta, pelo WhatsApp. O cadastro é gratuito.
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
-                  <Button asChild size="lg" className="min-h-12 gap-2 bg-accent text-accent-foreground shadow-elevated hover:bg-accent/90">
+                  <Button asChild size="lg" className="min-h-12 gap-2 bg-accent text-accent-foreground shadow-elevated hover:bg-accent-hover">
                     <Link to={linkCaminhao}>
                       <Truck className="h-5 w-5" aria-hidden="true" />
                       Tenho caminhão · Encontrar carga
@@ -169,7 +169,7 @@ const Index = () => {
                   Cadastro gratuito. Anuncie a sua rota ou a sua carga e veja as sugestões do match.
                 </p>
                 <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-                  <Button asChild size="lg" className="min-h-12 w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90 sm:w-auto">
+                  <Button asChild size="lg" className="min-h-12 w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover sm:w-auto">
                     <Link to={linkCaminhao}><Truck className="h-5 w-5" aria-hidden="true" />Tenho caminhão</Link>
                   </Button>
                   <Button asChild size="lg" variant="outline" className="min-h-12 w-full gap-2 border-white bg-white/10 text-white hover:bg-white/20 hover:text-white sm:w-auto">

@@ -484,7 +484,7 @@ const MatchingPage = () => {
                     {temMapa && (
                       <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground lg:hidden">
                         {textoModo(resultado)}
-                        <Button type="button" variant="link" size="sm" className="px-0 text-xs" onClick={verNoMapa}>ver no mapa</Button>
+                        <Button type="button" variant="link" size="sm" className="px-0 text-xs underline" onClick={verNoMapa}>ver no mapa</Button>
                       </p>
                     )}
                     <div className="grid gap-4 sm:grid-cols-2">

@@ -74,13 +74,15 @@ describe("telas com login acessíveis (C8)", () => {
   });
 
   it("nenhuma tela volta a clarear o botão com o mouse em cima", () => {
-    // Exceção conhecida: a home (pages/Index.tsx) ainda clareia; tirar daqui quando ela for corrigida.
+    // Fundo cheio que perde cor (/10 a /99 ou opacidade) derruba o contraste do texto. Um véu de até /9 num botão vazado passa.
     const telas = (readdirSync(resolve(__dirname, ".."), { recursive: true }) as string[])
       .map((a) => a.replace(/\\/g, "/"))
-      .filter((a) => a.endsWith(".tsx") && !a.startsWith("test/") && a !== "pages/Index.tsx")
-      .filter((a) => a !== "components/ui/badge.tsx"); // o selo não é botão
-    expect(telas).toEqual(expect.arrayContaining(["pages/Login.tsx", "pages/Cadastro.tsx", "components/ui/button.tsx"]));
-    expect(telas.filter((a) => /hover:bg-(accent|whatsapp|primary|destructive)\/[5-9]\d/.test(ler(a)))).toEqual([]);
+      .filter((a) => a.endsWith(".tsx") && !a.startsWith("test/"));
+    expect(telas).toEqual(expect.arrayContaining(["pages/Index.tsx", "pages/Login.tsx", "pages/Cadastro.tsx", "components/ui/button.tsx", "components/ui/badge.tsx"]));
+    const clareia = /hover:(bg-(accent|whatsapp|primary|destructive)\/(\d\d|\[)|opacity-(?!100\b))/;
+    for (const ruim of ["hover:bg-accent/90", "hover:bg-primary/40", "hover:bg-accent/[0.9]", "hover:opacity-90"]) expect(ruim).toMatch(clareia);
+    for (const bom of ["hover:bg-accent-hover", "hover:bg-primary/5", "hover:opacity-100"]) expect(bom).not.toMatch(clareia);
+    expect(telas.filter((a) => clareia.test(ler(a)))).toEqual([]);
   });
 
   it("Criar anúncio: a aba ativa aponta para o painel do formulário", () => {

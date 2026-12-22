@@ -17,11 +17,12 @@ const anuncio = (id: string, origem: string, destino: string) => ({
 }) as AnuncioCompleto;
 
 it("numa lista, cada Tenho interesse tem o seu nome e começa pelo texto à vista", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T12:00:00") });
   const { default: AnuncioCard } = await import("@/components/AnuncioCard");
   render(<MemoryRouter>{[anuncio("a", "Campinas", "Juiz de Fora"), anuncio("b", "Santos", "Betim")].map((a) => <AnuncioCard key={a.id} anuncio={a} />)}</MemoryRouter>);
-  expect(screen.getAllByRole("button", { name: /^Tenho interesse · WhatsApp/ }).map((b) => b.textContent)).toEqual([
-    "Tenho interesse · WhatsApp, de Campinas para Juiz de Fora",
-    "Tenho interesse · WhatsApp, de Santos para Betim",
+  expect(screen.getAllByText("Tenho interesse · WhatsApp").map((b) => b.getAttribute("aria-label"))).toEqual([
+    "Tenho interesse · WhatsApp, de Campinas/SP para Juiz de Fora/MG",
+    "Tenho interesse · WhatsApp, de Santos/SP para Betim/MG",
   ]);
   const valor = screen.getAllByText("Valor")[0].parentElement!;
   expect(valor.parentElement).toHaveClass("flex-wrap"); // a largura de verdade é medida no navegador
@@ -29,6 +30,8 @@ it("numa lista, cada Tenho interesse tem o seu nome e começa pelo texto à vist
   const data = screen.getAllByText("23/12/2026 – 26/12/2026")[0];
   expect(data).toHaveClass("whitespace-nowrap");
   expect(data.parentElement).toHaveClass("flex-wrap"); // o prazo desce inteiro para a linha de baixo
+  expect(data.nextElementSibling!.textContent).toMatch(/^Vence/); // sem " · " solto no começo da linha
+  vi.useRealTimers();
 });
 
 it("Match: do título da página aos formulários, sem pular nível", async () => {

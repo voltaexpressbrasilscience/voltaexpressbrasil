@@ -101,10 +101,10 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
             <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
               <div className="min-w-0 flex-1 basis-40 space-y-1">
                 <Anunciante nome={anuncio.nome_usuario} fotoUrl={anuncio.foto_url} />
-                <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+                <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                   <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span className="whitespace-nowrap">{formatarData(anuncio.data_inicio)} – {formatarData(anuncio.data_fim)}</span>
-                  {textoValidade(anuncio.data_fim) && <span className="whitespace-nowrap font-medium text-foreground"> · {textoValidade(anuncio.data_fim)}</span>}
+                  {textoValidade(anuncio.data_fim) && <span className="whitespace-nowrap font-medium text-foreground">{textoValidade(anuncio.data_fim)}</span>}
                 </p>
               </div>
               {anuncio.valor_sugerido != null && (
@@ -117,6 +117,7 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
               )}
             </div>
 
+            {/* O z-10 é o que deixa este botão clicável: a área do trajeto (after:inset-0) cobre o cartão inteiro. */}
             <div className="relative z-10">
               <BotaoInteresse anuncio={anuncio} />
             </div>

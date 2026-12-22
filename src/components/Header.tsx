@@ -143,7 +143,8 @@ const Header = () => {
                     Entrar
                   </Button>
                 </Link>
-                <Link to="/cadastro" onClick={() => setMobileMenuOpen(false)}>
+                {/* A partir do tablet em pé, o "Criar conta" já está ao lado do botão do menu. */}
+                <Link to="/cadastro" className="md:hidden" onClick={() => setMobileMenuOpen(false)}>
                   <Button className="w-full justify-start gap-2 bg-accent text-accent-foreground hover:bg-accent-hover">
                     <User className="h-4 w-4" />
                     Criar conta
