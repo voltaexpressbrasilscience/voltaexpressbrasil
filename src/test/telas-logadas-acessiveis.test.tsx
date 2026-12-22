@@ -2,7 +2,7 @@
  * telas-logadas-acessiveis.test.tsx — C8 nas telas com login: campos com nome, card sem botão dentro
  * de botão, aba ligada ao formulário e contraste do texto cinza e do selo "Ativo".
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -66,6 +66,22 @@ describe("telas com login acessíveis (C8)", () => {
     expect(screen.getByText("detalhe aberto")).toBeInTheDocument();
   });
 
+  it("card: Tenho interesse fica por cima da área de clique que cobre o card", () => {
+    // O jsdom não calcula camadas; aqui se confere a classe que põe o botão acima do after:inset-0 do trajeto.
+    render(<MemoryRouter><AnuncioCard anuncio={ANUNCIO} /></MemoryRouter>);
+    expect(screen.getByRole("button", { name: /Abrir detalhes/i })).toHaveClass("after:absolute", "after:inset-0");
+    expect(screen.getByRole("button", { name: /Tenho interesse/ }).closest(".z-10")).toHaveClass("relative");
+  });
+
+  it("nenhuma tela volta a clarear o botão com o mouse em cima", () => {
+    // Exceção conhecida: a home (pages/Index.tsx) ainda clareia; tirar daqui quando ela for corrigida.
+    const telas = (readdirSync(resolve(__dirname, ".."), { recursive: true }) as string[])
+      .map((a) => a.replace(/\\/g, "/"))
+      .filter((a) => a.endsWith(".tsx") && !a.startsWith("test/") && a !== "pages/Index.tsx");
+    expect(telas).toEqual(expect.arrayContaining(["pages/Login.tsx", "pages/Cadastro.tsx", "components/ui/button.tsx"]));
+    expect(telas.filter((a) => /hover:bg-(accent|whatsapp|primary|destructive)\/90/.test(ler(a)))).toEqual([]);
+  });
+
   it("Criar anúncio: a aba ativa aponta para o painel do formulário", () => {
     render(<MemoryRouter><CriarAnuncio /></MemoryRouter>);
     const aba = screen.getByRole("tab", { selected: true });
@@ -95,7 +111,6 @@ describe("telas com login acessíveis (C8)", () => {
       return 0.2126 * canal(0) + 0.7152 * canal(8) + 0.0722 * canal(4);
     };
     for (const cor of ["accent-hover", "whatsapp-hover", "primary-hover", "destructive-hover"]) expect(1.05 / (lum(cor) + 0.05)).toBeGreaterThanOrEqual(4.5);
-    for (const p of ["Matching", "CriarAnuncio", "Painel", "Perfil"]) expect(ler(`pages/${p}.tsx`)).not.toContain("hover:bg-accent/90");
     expect((lum("muted") + 0.05) / (lum("muted-foreground") + 0.05)).toBeGreaterThanOrEqual(4.5);
     expect(ler("components/anuncio/BotaoInteresse.tsx")).toContain("hover:bg-whatsapp-hover");
     // O contraste do token do selo é medido em contraste-e-alvos.test.ts; aqui, que o Painel usa esse token.
