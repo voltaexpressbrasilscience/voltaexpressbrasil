@@ -28,7 +28,7 @@ const abrir = (caminho: string, conteudoDaRaiz = "") => {
 
 describe("primeira tela da home", () => {
   beforeEach(() => vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} }));
-  afterEach(() => { cleanup(); vi.unstubAllGlobals(); document.body.innerHTML = ""; window.history.replaceState(null, "", "/"); });
+  afterEach(() => { vi.useRealTimers(); cleanup(); vi.unstubAllGlobals(); document.body.innerHTML = ""; window.history.replaceState(null, "", "/"); });
 
   it("na página inicial, a abertura aparece sem esperar a plataforma", () => {
     expect(texto(abrir("/").querySelector("h1"))).toBe("O caminhão que voltaria vazio leva a sua carga.");
@@ -40,6 +40,34 @@ describe("primeira tela da home", () => {
 
   it("se a plataforma já montou a tela, a abertura não entra por cima", () => {
     expect(abrir("/", "<p>tela pronta</p>").innerHTML).toBe("<p>tela pronta</p>");
+  });
+
+  it("se a plataforma não vier em 10 s, avisa e deixa tentar de novo", () => {
+    vi.useFakeTimers();
+    const naRaiz = abrir("/");
+    expect(naRaiz.firstElementChild?.getAttribute("aria-busy")).toBe("true");
+    vi.advanceTimersByTime(9900);
+    expect(naRaiz.querySelector("[role=alert], button")).toBeNull();
+    vi.advanceTimersByTime(200);
+    expect(texto(naRaiz.querySelector("[role=alert]"))).toBe("A página não terminou de abrir.");
+    expect(naRaiz.querySelector("[aria-busy]")).toBeNull();
+    const botao = naRaiz.querySelector("button")!;
+    expect(texto(botao)).toBe("Tentar de novo");
+    expect(botao.className).toContain("min-h-12");
+    expect(raiz("public/abertura.js")).toContain("location.reload()");
+    // O Tailwind só gera as classes que aparecem em src/.
+    const codigo = ["pages/Index.tsx", "components/LimiteDeErro.tsx"].map((f) => raiz(`src/${f}`)).join(" ");
+    for (const c of [...naRaiz.querySelectorAll("[role=alert], button")].flatMap((e) => [...e.classList])) expect(codigo.split(/[\s"`]+/)).toContain(c);
+  });
+
+  it("se a tela montou antes dos 10 s, o aviso não aparece", () => {
+    vi.useFakeTimers();
+    const naRaiz = abrir("/");
+    const primeira = naRaiz.firstElementChild!;
+    naRaiz.innerHTML = modelo().innerHTML; // o que o React põe enquanto a tela da home baixa
+    vi.advanceTimersByTime(20000);
+    expect(primeira.querySelector("[role=alert]")).toBeNull();
+    expect(naRaiz.querySelector("[role=alert], button")).toBeNull();
   });
 
   it("a abertura tem os mesmos textos e as mesmas medidas da home", async () => {
