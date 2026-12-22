@@ -3,6 +3,8 @@
  * NÃO PROVA O BANCO: é leitura de texto. O banco pode ter recebido algo fora das migrações, e só um teste nele mostra
  * as permissões de verdade. Por isso este arquivo é apoio do critério C9, e não a prova dele.
  * Na dúvida, reprova: comando de forma não reconhecida vira problema, em vez de passar calado.
+ * Limites conhecidos, que a revisão do SQL precisa olhar: parêntese dentro de texto numa política, e SQL montado aos pedaços
+ * em bloco DO, em função ou em agendamento.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -20,18 +22,28 @@ const FUNCAO_ABERTA: Record<string, string> = {
   vt_rota_anuncio: "trajeto do anúncio ativo no mapa, que o visitante também vê",
   expire_anuncios: "rotina do agendamento",
 };
+/** Pastas de arquivos abertas pelo link. */
+const BUCKET_PUBLICO: Record<string, string> = {
+  "user-photos": "foto de perfil e de veículo, aberta pelo link; decisão do responsável na ficha 05",
+};
 /** Listas comuns, sem dono: qualquer pessoa logada inclui. Alterar e apagar continuam fora. */
 const CATALOGO = ["vt_localizacao", "vt_mercadoria"];
 /** Só o dono lê. */
 const LEITURA_DO_DONO = ["vt_usuario", "vt_match_evento", "vt_ocorrencia"];
 /** Lidas por quem está logado, nunca por visitante. */
 const LEITURA_LOGADA = ["vt_veiculo", "vt_carroceria"];
+/** A mesma condição escrita de outro jeito fica igual: maiúsculas, espaços, aspas em nome e o (select auth.uid()) do guia do Supabase. */
+function igual(sql: string): string {
+  return sql.toLowerCase().replace(/"(\w+)"/g, "$1").replace(/\bpublic\./g, "")
+    .replace(/\(\s*select\s+auth\.uid\(\)(?:\s+as\s+\w+)?\s*\)/g, "auth.uid()")
+    .replace(/\s+/g, " ").replace(/ ?(::|[=(),[\]]) ?/g, "$1").trim();
+}
 /** A condição de dono de cada tabela. As que não estão aqui usam a coluna user_id. */
 const DONO: Record<string, string> = {
-  vt_carroceria: "exists (select 1 from vt_veiculo v where v.id = veiculo_id and v.user_id = auth.uid())",
-  "storage.objects": "auth.uid()::text = (storage.foldername(name))[1]",
+  vt_carroceria: igual("exists (select 1 from vt_veiculo v where v.id = veiculo_id and v.user_id = auth.uid())"),
+  "storage.objects": igual("auth.uid()::text = (storage.foldername(name))[1]"),
 };
-const DONO_PADRAO = ["auth.uid() = user_id", "user_id = auth.uid()"];
+const DONO_PADRAO = ["auth.uid() = user_id", "user_id = auth.uid()"].map(igual);
 
 // ---------- Leitura do SQL ----------
 /** Separa os comandos sem se perder em ";" dentro de texto, de corpo de função ou de comentário. */
@@ -82,11 +94,25 @@ const condicao = (s: string, palavra: string) => {
   return m ? parentese(s, m.index! + m[0].length - 1) : undefined;
 };
 
+/** Separa pelas vírgulas que estão fora de parêntese. */
+function itens(s: string): string[] {
+  const lista = [""];
+  let nivel = 0;
+  for (const c of s) {
+    if (c === "(") nivel++;
+    else if (c === ")") nivel--;
+    if (c === "," && nivel === 0) lista.push("");
+    else lista[lista.length - 1] += c;
+  }
+  return lista.map((i) => i.trim());
+}
+
 /** Aplica as migrações em memória, comando a comando, e devolve o que sobra no fim. */
 function estadoFinal(sql: string) {
   const tabelas = new Map<string, boolean>(); // nome -> RLS ligado
   const politicas = new Map<string, Politica>();
   const funcoes = new Map<string, Funcao>();
+  const buckets = new Set<string>(); // só os públicos
   const naoReconhecidos: string[] = [];
 
   for (const { texto, semTextos, corpos } of comandos(sql)) {
@@ -102,9 +128,11 @@ function estadoFinal(sql: string) {
       tabelas.delete(tabela);
       for (const [chave, p] of politicas) if (p.tabela === tabela) politicas.delete(chave);
     } else if ((m = semTextos.match(re("^ALTER TABLE (?:IF EXISTS )?(?:ONLY )?NOME (.*)$")))) {
-      const rls = [...m[2].matchAll(/\b(ENABLE|DISABLE) ROW LEVEL SECURITY/gi)];
-      if (rls.length) tabelas.set(nome(m[1]), rls.every((r) => r[1].toUpperCase() === "ENABLE"));
-      else if (!/^(?:ADD|DROP|ALTER) (?:COLUMN|CONSTRAINT)\b/i.test(m[2])) duvida();
+      for (const acao of itens(m[2])) {
+        const rls = acao.match(/^(ENABLE|DISABLE) ROW LEVEL SECURITY$/i)?.[1];
+        if (rls) tabelas.set(nome(m[1]), rls.toUpperCase() === "ENABLE");
+        else if (!/^(?:ADD|DROP|ALTER) (?:COLUMN|CONSTRAINT)\b/i.test(acao)) duvida();
+      }
     } else if ((m = texto.match(re("^CREATE POLICY (ID) ON NOME(.*)$")))) {
       const [resto, tabela] = [m[3], nome(m[2])];
       if (/^ AS RESTRICTIVE/i.test(resto)) duvida();
@@ -153,15 +181,19 @@ function estadoFinal(sql: string) {
       else for (const p of papeis.filter((x) => x === "public" || x === "anon")) f.abertaA[m[1].toUpperCase() === "GRANT" ? "add" : "delete"](p);
     } else if ((m = semTextos.match(re("^(?:GRANT|REVOKE) [\\w, ]+ ON (?:TABLE )?NOME (?:TO|FROM) [\\w, \"]+$")))) {
       if (!tabelas.has(nome(m[1]))) duvida(); // em tabela, quem decide é o RLS, que já é conferido
-    } else if (!/^(?:INSERT INTO|UPDATE|COMMENT ON|CREATE (?:UNIQUE )?INDEX|DROP INDEX|CREATE TRIGGER|DROP TRIGGER|CREATE EXTENSION|DO|SELECT cron\.)\b/i.test(semTextos)) duvida();
+    } else if (/^(?:INSERT INTO|UPDATE) "?storage"?\./i.test(semTextos)) {
+      const b = texto.match(/^INSERT INTO storage\.buckets \(id, name, public\) VALUES \('([^']+)', '[^']+', (true|false)\)(?: ON CONFLICT \(id\) DO NOTHING)?$/i);
+      if (!b) duvida();
+      else if (b[2].toLowerCase() === "true") buckets.add(b[1]);
+    } else if (!/^(?:BEGIN$|COMMIT$|INSERT INTO|UPDATE|COMMENT ON|CREATE (?:UNIQUE )?INDEX|DROP INDEX|CREATE TRIGGER|DROP TRIGGER|CREATE EXTENSION|DO|SELECT cron\.)\b/i.test(semTextos)) duvida();
   }
-  return { tabelas, politicas: [...politicas.values()], funcoes, naoReconhecidos };
+  return { tabelas, politicas: [...politicas.values()], funcoes, buckets, naoReconhecidos };
 }
 
 // ---------- Regras ----------
 /** Partes da condição ligadas por AND. Com OR no nível de cima, devolve nada: uma ponta aberta abre tudo. */
 function partesObrigatorias(condicaoSql: string): string[] {
-  const s = condicaoSql.toLowerCase().replace(/\bpublic\./g, "").replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")").trim();
+  const s = igual(condicaoSql);
   const partes = [""];
   let nivel = 0;
   for (const t of s.match(/'(?:[^']|'')*'|\w+|[\s\S]/g) ?? []) {
@@ -171,6 +203,7 @@ function partesObrigatorias(condicaoSql: string): string[] {
     if (nivel === 0 && t === "and") partes.push("");
     else partes[partes.length - 1] += t;
   }
+  if (partes.length === 1 && s.startsWith("(") && parentese(s, 0).length === s.length - 2) return partesObrigatorias(s.slice(1, -1));
   return partes.map((p) => p.trim());
 }
 function soDoDono(p: Politica): boolean {
@@ -181,15 +214,16 @@ function soDoDono(p: Politica): boolean {
 
 /** Tudo o que está aberto demais ou que a leitura não entendeu. Lista vazia: nada encontrado. */
 function problemas(sql: string): string[] {
-  const { tabelas, politicas, funcoes, naoReconhecidos } = estadoFinal(sql);
+  const { tabelas, politicas, funcoes, buckets, naoReconhecidos } = estadoFinal(sql);
   const achados = [...naoReconhecidos];
   for (const [t, ligado] of tabelas) {
     if (!ligado) achados.push(`tabela sem RLS: ${t}`);
     if (!politicas.some((p) => p.tabela === t) && !TABELA_SEM_POLITICA.includes(t)) achados.push(`tabela sem política: ${t}`);
   }
+  for (const b of buckets) if (!(b in BUCKET_PUBLICO)) achados.push(`pasta de arquivos pública: ${b}`);
   for (const p of politicas) {
     const onde = `${p.tabela}, "${p.nome}"`;
-    const inclusaoNoCatalogo = CATALOGO.includes(p.tabela) && p.acao === "INSERT" && partesObrigatorias(p.checando ?? "").includes("auth.uid() is not null");
+    const inclusaoNoCatalogo = CATALOGO.includes(p.tabela) && p.acao === "INSERT" && partesObrigatorias(p.checando ?? "").includes("auth.uid()is not null");
     if (p.acao !== "SELECT" && !soDoDono(p) && !inclusaoNoCatalogo) achados.push(`escrita sem dono: ${onde}`);
     if (!["SELECT", "ALL"].includes(p.acao) || soDoDono(p)) continue;
     if (LEITURA_DO_DONO.includes(p.tabela)) achados.push(`leitura além do dono: ${onde}`);
@@ -221,7 +255,8 @@ describe("leitura das regras de acesso nas migrações (não prova o banco)", ()
   });
 
   it("cada exceção ainda é necessária", () => {
-    const { tabelas, politicas, funcoes } = estadoFinal(MIGRACOES);
+    const { tabelas, politicas, funcoes, buckets } = estadoFinal(MIGRACOES);
+    for (const b of Object.keys(BUCKET_PUBLICO)) expect(buckets.has(b), b).toBe(true);
     for (const f of Object.keys(FUNCAO_ABERTA)) expect(funcoes.get(f)?.abertaA.size, f).toBeGreaterThan(0);
     for (const t of TABELA_SEM_POLITICA) expect(tabelas.has(t) && !politicas.some((p) => p.tabela === t), t).toBe(true);
     for (const t of CATALOGO) expect(politicas.some((p) => p.tabela === t && p.acao === "INSERT" && !soDoDono(p)), t).toBe(true);
@@ -251,11 +286,16 @@ describe("uma migração insegura a mais reprova", () => {
     // Outros jeitos de abrir
     ["dono OU qualquer coisa", 'CREATE POLICY "qa" ON vt_anuncio FOR UPDATE USING (auth.uid() = user_id OR true);', "escrita sem dono: vt_anuncio"],
     ["dono E algo, OU qualquer coisa", 'CREATE POLICY "qa" ON vt_anuncio FOR UPDATE USING (auth.uid() = user_id AND ativo OR true);', "escrita sem dono: vt_anuncio"],
+    ["o mesmo OU, entre parênteses", 'CREATE POLICY "qa" ON vt_anuncio FOR UPDATE USING ((auth.uid() = user_id OR true));', "escrita sem dono: vt_anuncio"],
     ["trocar o dono ao salvar", 'CREATE POLICY "qa" ON vt_anuncio FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (true);', "escrita sem dono: vt_anuncio"],
     ["catálogo com alteração liberada", 'CREATE POLICY "qa" ON vt_localizacao FOR UPDATE USING (auth.uid() IS NOT NULL);', "escrita sem dono: vt_localizacao"],
     ["histórico do Match aberto", 'CREATE POLICY "qa" ON vt_match_evento FOR SELECT TO authenticated USING (true);', "leitura além do dono: vt_match_evento"],
     ["função sem search_path", "CREATE FUNCTION qa() RETURNS void LANGUAGE sql SECURITY DEFINER AS $$ select 1; $$; REVOKE ALL ON FUNCTION qa() FROM PUBLIC, anon;", "função sem search_path fixo: qa"],
     ["ponto e vírgula dentro de corpo entre aspas", "CREATE FUNCTION qa() RETURNS void LANGUAGE sql AS 'select 1; select 2;' SECURITY DEFINER SET search_path = public;", "função aberta a public e anon: qa"],
+    ["ALTER TABLE com 2 ações", "ALTER TABLE vt_anuncio ADD COLUMN qa int, DISABLE ROW LEVEL SECURITY;", "tabela sem RLS: vt_anuncio"],
+    ["ALTER TABLE que troca o dono na 2ª ação", "ALTER TABLE vt_anuncio ADD COLUMN qa numeric(1, 2), OWNER TO anon;", "forma não reconhecida: ALTER TABLE"],
+    ["pasta de arquivos pública nova", "INSERT INTO storage.buckets (id, name, public) VALUES ('qa', 'qa', true);", "pasta de arquivos pública: qa"],
+    ["pasta que passa a ser pública", "UPDATE storage.buckets SET public = true WHERE id = 'qa';", "forma não reconhecida: UPDATE storage.buckets"],
     // O que a leitura não entende reprova por precaução
     ["visão nova", "CREATE VIEW vt_qa AS SELECT * FROM vt_usuario;", "forma não reconhecida: CREATE VIEW"],
     ["permissão em todas as funções", "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon;", "forma não reconhecida: GRANT"],
@@ -271,6 +311,11 @@ describe("uma migração insegura a mais reprova", () => {
     ["GRANT em tabela: quem decide é o RLS", "GRANT ALL ON vt_usuario TO anon;"],
     ["função fechada dos dois lados", `CREATE FUNCTION qa() ${F} REVOKE ALL ON FUNCTION qa() FROM PUBLIC; REVOKE ALL ON FUNCTION qa() FROM anon;`],
     ["política de dono escrita ao contrário", 'CREATE POLICY qa ON vt_anuncio FOR UPDATE USING (user_id = auth.uid() AND status = \'ATIVO\');'],
+    ["a forma recomendada pelo Supabase", 'CREATE POLICY qa ON vt_anuncio FOR UPDATE TO authenticated USING ((select auth.uid()) = user_id);'],
+    ["sem espaços, e entre parênteses", 'CREATE POLICY qa ON vt_anuncio FOR DELETE USING ((auth.uid()=user_id));'],
+    ["nomes entre aspas", 'CREATE POLICY qa ON vt_anuncio FOR DELETE USING ("auth"."uid"() = "user_id");'],
+    ["dentro de uma transação", "BEGIN; ALTER TABLE vt_anuncio ADD COLUMN IF NOT EXISTS qa int, ALTER COLUMN qa SET NOT NULL; COMMIT;"],
+    ["pasta de arquivos fechada", "INSERT INTO storage.buckets (id, name, public) VALUES ('qa', 'qa', false);"],
   ])("não reprova à toa: %s", (_, sql) => {
     expect(problemas(`${MIGRACOES}\n;\n${sql}`)).toEqual([]);
   });
