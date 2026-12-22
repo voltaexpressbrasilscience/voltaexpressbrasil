@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PerfilPage from "@/pages/Perfil";
-import { apagarFotoAnterior, caminhoDaFoto } from "@/lib/foto-anterior";
+import { apagarFotoAnterior, caminhoDaFoto, gravacaoRecusada } from "@/lib/foto-anterior";
 
 const BASE = "https://exemplo.test/storage/v1/object/public/user-photos";
 const EU = "pessoa-1";
 const banco = vi.hoisted(() => ({
   passos: [] as string[],
   envio: null as { message: string } | null,
-  gravacao: { data: [{ user_id: "pessoa-1" }] as unknown[] | null, error: null as { message: string } | null },
+  gravacao: { data: [{ user_id: "pessoa-1" }] as unknown[] | null, error: null as { message: string; code?: string } | null },
   apagar: async (): Promise<{ error: { message: string } | null }> => ({ error: null }),
   perfil: {} as Record<string, unknown>,
 }));
@@ -94,9 +94,31 @@ describe("troca de foto no Perfil", () => {
   ])("quando %s, a anterior fica", async (_, preparar) => {
     preparar();
     await trocar("perfil");
-    expect(banco.passos.some((p) => p.startsWith("apagou"))).toBe(false);
+    expect(banco.passos).not.toContain(`apagou ${EU}/perfil-1.jpg`);
     expect(aviso.error).toHaveBeenCalledTimes(1);
     expect(aviso.success).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["nenhuma linha foi gravada", { data: [], error: null }, true],
+    ["o banco recusou", { data: null, error: { message: "sem permissão", code: "42501" } }, true],
+    ["a resposta se perdeu", { data: null, error: { message: "Failed to fetch", code: "" } }, false],
+  ])("quando %s, a foto que subiu só sai se não puder estar em uso", async (_, gravacao, sai) => {
+    banco.gravacao = gravacao;
+    await trocar("perfil");
+    const apagadas = banco.passos.filter((p) => p.startsWith("apagou"));
+    expect(apagadas).toHaveLength(sai ? 1 : 0);
+    if (sai) expect(apagadas[0]).toMatch(new RegExp(`^apagou ${EU}/perfil-\\d{6,}\\.jpg$`)); // a nova, com a hora no nome
+    expect(aviso.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("a foto do veículo que não abre vira um aviso, e a nova volta a aparecer", async () => {
+    const { container } = render(<MemoryRouter><PerfilPage /></MemoryRouter>);
+    fireEvent.error(await screen.findByRole("img", { name: "Veículo" }));
+    expect(screen.queryByRole("img", { name: "Veículo" })).toBeNull();
+    expect(screen.getByText("A foto não abriu. Recarregue a página.")).toBeInTheDocument();
+    fireEvent.change(container.querySelectorAll('input[type="file"]')[1], { target: { files: [new File(["x"], "nova.jpg")] } });
+    expect(await screen.findByRole("img", { name: "Veículo" })).toHaveAttribute("src", expect.stringMatching(/veiculo-\d{6,}\.jpg$/));
   });
 
   it.each([
@@ -113,8 +135,21 @@ describe("troca de foto no Perfil", () => {
 });
 
 it("nunca apaga a foto que acabou de ser gravada", async () => {
-  await apagarFotoAnterior(`${BASE}/${EU}/perfil-1.jpg`, `${EU}/perfil-1.jpg`, EU, "perfil");
+  await apagarFotoAnterior(`${BASE}/${EU}/perfil-1.jpg`, `${BASE}/${EU}/perfil-1.jpg`, EU, "perfil");
   expect(banco.passos).toEqual([]);
+});
+
+it("só apaga a anterior se ela for do mesmo site da nova", async () => {
+  const nova = `${BASE}/${EU}/perfil-2.jpg`;
+  await apagarFotoAnterior(`https://outro.test/storage/v1/object/public/user-photos/${EU}/perfil-1.jpg`, nova, EU, "perfil");
+  expect(banco.passos).toEqual([]);
+  await apagarFotoAnterior(`${BASE}/${EU}/perfil-1.jpg`, nova, EU, "perfil");
+  expect(banco.passos).toEqual([`apagou ${EU}/perfil-1.jpg`]);
+});
+
+it("na dúvida sobre a gravação, considera que ela pode ter dado certo", () => {
+  for (const code of ["42501", "23514", "22P02", "P0001", "PGRST204", "PGRST301"]) expect(gravacaoRecusada({ code })).toBe(true);
+  for (const code of ["", undefined, "ECONNRESET", "08006", "57014", "PGRST001"]) expect(gravacaoRecusada({ code })).toBe(false);
 });
 
 describe("caminhoDaFoto: na dúvida, não apaga", () => {
@@ -126,6 +161,8 @@ describe("caminhoDaFoto: na dúvida, não apaga", () => {
     ["foto do outro tipo", `${BASE}/${EU}/veiculo-1.jpg`, null],
     ["pasta acima", `${BASE}/${EU}/..%2Fpessoa-2%2Fperfil-1.jpg`, null],
     ["outra pasta de arquivos", `https://exemplo.test/storage/v1/object/public/outra/${EU}/perfil-1.jpg`, null],
+    ["link assinado", `https://exemplo.test/storage/v1/object/sign/user-photos/${EU}/perfil-1.jpg?token=x`, null],
+    ["link assinado, com o corte no lugar certo", `https://exemplo.test/storage/v1/object/signed/user-photos/${EU}/perfil-1.jpg`, null],
     ["foto de fora", "https://outro.test/perfil-1.jpg", null],
     ["link malformado", `${BASE}/${EU}/perfil-%E0%A4%A.jpg`, null],
     ["sem foto", null, null],

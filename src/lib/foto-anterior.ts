@@ -1,5 +1,5 @@
 /*
- * foto-anterior.ts — apaga a foto que acabou de ser trocada no Perfil.
+ * foto-anterior.ts — apaga a foto que sobrou de uma troca no Perfil: a anterior, ou a nova que não foi gravada.
  * Só apaga arquivo da pasta da própria pessoa e do mesmo tipo (perfil ou veículo). Na dúvida, não apaga nada.
  */
 import { supabase } from "@/integrations/supabase/client";
@@ -20,15 +20,31 @@ export function caminhoDaFoto(url: string | null, userId: string, tipo: TipoFoto
   }
 }
 
-/** Chame só depois que o link novo estiver gravado. Uma falha aqui não desfaz a troca: a foto antiga apenas sobra. */
-export async function apagarFotoAnterior(urlAnterior: string | null, caminhoNovo: string, userId: string, tipo: TipoFoto): Promise<void> {
+/** Chame só depois que o link novo estiver gravado. O anterior tem de ser do mesmo site do novo. */
+export async function apagarFotoAnterior(urlAnterior: string | null, urlNova: string, userId: string, tipo: TipoFoto): Promise<void> {
   const anterior = caminhoDaFoto(urlAnterior, userId, tipo);
-  if (!anterior || anterior === caminhoNovo) return;
+  const nova = caminhoDaFoto(urlNova, userId, tipo);
+  if (!anterior || !nova || anterior === nova || new URL(urlAnterior!).origin !== new URL(urlNova).origin) return;
+  await apagar(anterior, "A foto anterior");
+}
+
+/**
+ * O banco recusou a gravação com certeza? Só então o arquivo novo sobrou. Se a resposta se perdeu no caminho,
+ * a gravação pode ter dado certo: a foto pode estar em uso e tem de ficar.
+ * Códigos: 22, 23, 42 e P0 são recusas do Postgres; PGRST1 a PGRST3, da API.
+ */
+export const gravacaoRecusada = (erro: { code?: string } | null) => !erro || /^(22|23|42|P0|PGRST[1-3])/.test(erro.code ?? "");
+
+/** Apaga a foto que subiu, mas não foi gravada. Chame só se gravacaoRecusada. */
+export const descartarFotoNova = (caminho: string) => apagar(caminho, "A foto que não foi gravada");
+
+/* Uma falha aqui não atrapalha a pessoa: o arquivo apenas sobra. */
+async function apagar(caminho: string, qual: string) {
   try {
-    const { error } = await supabase.storage.from(PASTA_FOTOS).remove([anterior]);
-    if (error) console.error("A foto anterior não foi apagada:", error.message);
+    const { error } = await supabase.storage.from(PASTA_FOTOS).remove([caminho]);
+    if (error) console.error(`${qual} não foi apagada:`, error.message);
   } catch {
-    console.error("A foto anterior não foi apagada: sem resposta do servidor.");
+    console.error(`${qual} não foi apagada: sem resposta do servidor.`);
   }
 }
 

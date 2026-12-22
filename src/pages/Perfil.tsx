@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { mensagemErro } from "@/lib/erros";
-import { apagarFotoAnterior } from "@/lib/foto-anterior";
+import { apagarFotoAnterior, descartarFotoNova, gravacaoRecusada } from "@/lib/foto-anterior";
 import { nomePersona } from "@/lib/personas";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
 import { erroDocumentos, soDigitos, whatsappParaGravar } from "@/lib/documentos";
@@ -41,6 +41,7 @@ const PerfilPage = () => {
   const [aceiteTermosAgora, setAceiteTermosAgora] = useState(false);
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
   const [fotoVeiculoUrl, setFotoVeiculoUrl] = useState<string | null>(null);
+  const [veiculoNaoAbriu, setVeiculoNaoAbriu] = useState<string | null>(null); // link que falhou; um link novo tenta de novo
   const [uploadingFoto, setUploadingFoto] = useState(false);
   const [uploadingVeiculo, setUploadingVeiculo] = useState(false);
   const fotoInputRef = useRef<HTMLInputElement>(null);
@@ -152,11 +153,12 @@ const PerfilPage = () => {
 
     if (dbErr || !gravado?.length) {
       toast.error("Não foi possível salvar a foto", { description: "Tente de novo em instantes." });
+      if (gravacaoRecusada(dbErr)) void descartarFotoNova(path);
     } else {
       if (type === "perfil") setFotoUrl(urlData.publicUrl);
       else setFotoVeiculoUrl(urlData.publicUrl);
       toast.success("Foto atualizada!");
-      void apagarFotoAnterior(type === "perfil" ? fotoUrl : fotoVeiculoUrl, path, user.id, type);
+      void apagarFotoAnterior(type === "perfil" ? fotoUrl : fotoVeiculoUrl, urlData.publicUrl, user.id, type);
     }
     setter(false);
   };
@@ -231,15 +233,16 @@ const PerfilPage = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {fotoVeiculoUrl ? (
+                {fotoVeiculoUrl && fotoVeiculoUrl !== veiculoNaoAbriu ? (
                   <img
                     src={fotoVeiculoUrl}
                     alt="Veículo"
+                    onError={() => setVeiculoNaoAbriu(fotoVeiculoUrl)}
                     className="mb-4 h-48 w-full rounded-lg object-cover"
                   />
                 ) : (
                   <div className="mb-4 flex h-48 items-center justify-center rounded-lg border border-dashed border-border bg-muted/50">
-                    <p className="text-sm text-muted-foreground">Nenhuma foto do veículo</p>
+                    <p className="text-sm text-muted-foreground">{fotoVeiculoUrl ? "A foto não abriu. Recarregue a página." : "Nenhuma foto do veículo"}</p>
                   </div>
                 )}
                 <input
