@@ -27,12 +27,15 @@ const abrir = (tela: ReactNode, caminho = "/painel") =>
     </MemoryRouter>,
   );
 const TITULO = "Não foi possível abrir esta tela";
-// Em máquina ocupada, o foco e o título da aba chegam um instante depois do aviso, e 1 s de espera é pouco.
+// Em máquina ocupada, 1 s de espera é pouco.
 const waitFor = <T,>(conferir: () => T) => esperar(conferir, { timeout: 3000 });
 const avisou = async () => {
   const aviso = await screen.findByRole("heading", { name: TITULO }, { timeout: 3000 });
-  await waitFor(() => expect(document.title).toBe(`${TITULO} | Volta Express`));
-  await waitFor(() => expect(aviso).toHaveFocus());
+  // O título e o foco mudam num efeito, logo depois de o aviso aparecer. O act roda o que o React já deixou pendente,
+  // sem dar folga: se um deles atrasar de verdade, o teste acusa.
+  await act(async () => {});
+  expect(document.title).toBe(`${TITULO} | Volta Express`);
+  expect(aviso).toHaveFocus();
   return aviso;
 };
 const rede = (responde: boolean) => vi.stubGlobal("fetch", vi.fn(() => (responde ? Promise.resolve({ ok: true }) : Promise.reject(new TypeError("Failed to fetch")))));
@@ -82,6 +85,7 @@ describe("tela que não abre", () => {
     expect(recarregar).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Ir para a página inicial" })).toHaveAttribute("href", "/");
     expect(await screen.findByRole("button", { name: /menu/i }, { timeout: 10000 })).toBeInTheDocument(); // o cabeçalho de verdade, que baixa à parte
+    expect(aviso).toHaveFocus(); // o cabeçalho que chega não tira o foco do aviso
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     await waitFor(() => expect(explicacao).toHaveTextContent("Ainda sem resposta. Confira a sua internet"));
     expect(recarregar).not.toHaveBeenCalled();
