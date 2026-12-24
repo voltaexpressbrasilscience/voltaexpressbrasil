@@ -19,9 +19,9 @@ describe("toque nas telas", () => {
     expect(screen.queryByRole("button", { name: /close/i })).toBeNull();
   });
 
-  it("a caixa de aceite tem área de toque de 44 px", () => {
+  it("a caixa de aceite tem área de toque maior que o quadrinho", () => {
     render(<Checkbox aria-label="aceite" />);
-    expect(screen.getByRole("checkbox")).toHaveClass("relative", "before:absolute", "before:-inset-3.5");
+    expect(screen.getByRole("checkbox")).toHaveClass("relative", "before:absolute", "before:-inset-y-3.5", "before:-left-3.5", "before:-right-2");
   });
 
   it.each([["Termos", Termos], ["Privacidade", Privacidade]])("os links do sumário de %s têm altura para o toque", (_, Pagina) => {

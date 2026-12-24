@@ -84,7 +84,7 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
         }}
       >
         <DialogHeader className="p-6 pb-0">
-          <DialogTitle className="flex flex-wrap items-center gap-2">
+          <DialogTitle className="flex flex-wrap items-center gap-2 pr-10">
             <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${isVeiculo ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"}`}>
               {isVeiculo ? <Truck className="h-5 w-5" aria-hidden="true" /> : <Package className="h-5 w-5" aria-hidden="true" />}
             </span>
