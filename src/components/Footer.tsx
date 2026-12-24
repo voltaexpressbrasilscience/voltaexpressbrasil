@@ -98,7 +98,8 @@ const Footer = () => {
               <li>
                 <a href={`mailto:${CONTATO.email}`} className="flex items-center gap-3 text-white/90 hover:text-white">
                   <span className="rounded-md bg-white/10 p-2"><Mail className="h-4 w-4" aria-hidden="true" /></span>
-                  <span className="break-all">{CONTATO.email}</span>
+                  {/* Se não couber, quebra antes do @, e não no meio do nome. */}
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{CONTATO.email.split("@")[0]}<wbr />@{CONTATO.email.split("@")[1]}</span>
                 </a>
               </li>
               <li>

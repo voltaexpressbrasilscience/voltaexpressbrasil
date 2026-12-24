@@ -21,6 +21,13 @@ it.each([[null, "link"], [{ id: "u1" }, "button"]] as const)("o botão do anúnc
   expect(classes).not.toContain("max-md:h-11"); // altura fixa cortaria a segunda linha
 });
 
+it("o e-mail do rodapé só quebra antes do @", () => {
+  render(<MemoryRouter><Footer /></MemoryRouter>);
+  const email = screen.getByRole("link", { name: /@/ }).querySelector("span:last-child")!;
+  expect(email.innerHTML).toMatch(/^[^@<]+<wbr>@[^<]+$/);
+  expect(email).not.toHaveClass("break-all");
+});
+
 it("os links do fim do rodapé têm altura para o dedo no celular", () => {
   render(<MemoryRouter><Footer /></MemoryRouter>);
   for (const name of ["Privacidade", "Termos"]) expect(screen.getByRole("link", { name })).toHaveClass("min-h-6", "max-md:min-h-11");
