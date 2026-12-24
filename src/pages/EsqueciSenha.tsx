@@ -102,7 +102,7 @@ const EsqueciSenha = () => {
                 >
                   {loading ? "Enviando..." : "Enviar link de recuperação"}
                 </Button>
-                <Link to="/login" className="block text-center text-sm text-muted-foreground hover:underline">
+                <Link to="/login" className="block py-3 text-center text-sm text-muted-foreground hover:underline">
                   <ArrowLeft className="mr-1 inline h-3 w-3" />
                   Voltar para o login
                 </Link>

@@ -114,7 +114,7 @@ const SecaoIlustrativa = ({ linkCaminhao, linkCarga }: Props) => (
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             Fonte: formulários de interesse da Volta Express, setembro de 2024 (16 embarcadores e 26 motoristas). Amostra pequena, sem valor estatístico.{" "}
-            <a href={LINKS.hubPesquisa} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary underline">
+            <a href={LINKS.hubPesquisa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center gap-1 font-medium text-primary underline">
               Ver a pesquisa completa <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           </span>
@@ -141,7 +141,7 @@ const SecaoIlustrativa = ({ linkCaminhao, linkCarga }: Props) => (
         </ul>
         <p className="mt-4 text-center text-xs text-muted-foreground">
           A nota só organiza a lista. Quem decide negociar são vocês, direto pelo WhatsApp.{" "}
-          <a href={LINKS.hubExplicacoes} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary underline">
+          <a href={LINKS.hubExplicacoes} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center gap-1 font-medium text-primary underline">
             Entenda o match <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
         </p>

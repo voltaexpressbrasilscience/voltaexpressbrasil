@@ -57,7 +57,7 @@ const Privacidade = () => (
           <ol className="grid gap-1 sm:grid-cols-2">
             {SECOES.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="text-primary underline-offset-2 hover:underline">
+                <a href={`#${s.id}`} className="inline-flex min-h-8 items-center text-primary underline-offset-2 hover:underline">
                   {s.titulo}
                 </a>
               </li>
@@ -221,7 +221,7 @@ const Privacidade = () => (
             </a>
           </p>
           <p>
-            <Link to="/cadastro" className="font-semibold text-primary underline">Voltar ao cadastro</Link>
+            <Link to="/cadastro" className="inline-flex min-h-11 items-center font-semibold text-primary underline">Voltar ao cadastro</Link>
           </p>
         </Secao>
       </article>
