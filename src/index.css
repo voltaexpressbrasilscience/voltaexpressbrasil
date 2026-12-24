@@ -6,6 +6,14 @@
 /* v3 (T4.3): mesma fonte da landing e do Hub (Poppins). */
 @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
 
+/* C7: letra de reserva com a largura da Poppins. Quando a Poppins chega, o texto não muda de tamanho nem empurra a página.
+   É a do próprio aparelho: Arial no Windows e no iPhone, Roboto no Android. O peso 400 foi acertado pelas telas públicas daqui;
+   na landing e no Hub, onde os textos são outros, ele é 112,7%. */
+@font-face { font-family: "Poppins reserva"; font-weight: 400; src: local("Arial"), local("Roboto"); size-adjust: 111.9%; ascent-override: 93.8%; descent-override: 31.3%; line-gap-override: 8.9%; }
+@font-face { font-family: "Poppins reserva"; font-weight: 500; src: local("Arial"), local("Roboto"); size-adjust: 113.5%; ascent-override: 92.5%; descent-override: 30.8%; line-gap-override: 8.8%; }
+@font-face { font-family: "Poppins reserva"; font-weight: 600 700; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 107.1%; ascent-override: 98.0%; descent-override: 32.7%; line-gap-override: 9.3%; }
+@font-face { font-family: "Poppins reserva 2"; font-weight: 600 700; src: local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 113.8%; ascent-override: 92.3%; descent-override: 30.8%; line-gap-override: 8.8%; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

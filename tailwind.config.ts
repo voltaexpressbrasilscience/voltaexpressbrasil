@@ -15,8 +15,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        heading: ['Poppins', 'system-ui', 'sans-serif'],
-        body: ['Poppins', 'system-ui', 'sans-serif'],
+        heading: ['Poppins', '"Poppins reserva"', '"Poppins reserva 2"', 'system-ui', 'sans-serif'],
+        body: ['Poppins', '"Poppins reserva"', '"Poppins reserva 2"', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
