@@ -96,9 +96,9 @@ const Footer = () => {
             <h2 className={tituloClasse}>Fale com a gente</h2>
             <ul className="space-y-3 text-sm">
               <li>
-                <a href={`mailto:${CONTATO.email}`} className="flex items-center gap-3 text-white/90 hover:text-white">
+                <a href={`mailto:${CONTATO.email}`} aria-label={CONTATO.email} className="flex items-center gap-3 text-white/90 hover:text-white">
                   <span className="rounded-md bg-white/10 p-2"><Mail className="h-4 w-4" aria-hidden="true" /></span>
-                  {/* Se não couber, quebra antes do @, e não no meio do nome. */}
+                  {/* Se não couber, quebra antes do @, e não no meio do nome. O aria-label mantém o endereço inteiro na leitura. */}
                   <span className="min-w-0 [overflow-wrap:anywhere]">{CONTATO.email.split("@")[0]}<wbr />@{CONTATO.email.split("@")[1]}</span>
                 </a>
               </li>

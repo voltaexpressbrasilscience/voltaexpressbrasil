@@ -23,7 +23,7 @@ it.each([[null, "link"], [{ id: "u1" }, "button"]] as const)("o botão do anúnc
 
 it("o e-mail do rodapé só quebra antes do @", () => {
   render(<MemoryRouter><Footer /></MemoryRouter>);
-  const email = screen.getByRole("link", { name: /@/ }).querySelector("span:last-child")!;
+  const email = screen.getByRole("link", { name: /^[^\s@]+@[^\s@]+$/ }).querySelector("span:last-child")!;
   expect(email.innerHTML).toMatch(/^[^@<]+<wbr>@[^<]+$/);
   expect(email).not.toHaveClass("break-all");
 });
