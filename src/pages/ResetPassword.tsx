@@ -4,7 +4,7 @@ import { Lock, CheckCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
@@ -81,7 +81,7 @@ const ResetPassword = () => {
         <Card className="w-full max-w-md border-border shadow-elevated">
           <CardHeader className="items-center pb-2">
             <img src={logo} alt="VoltaExpress" className="mb-4 h-14 w-auto" />
-            <CardTitle className="text-2xl">Redefinir senha</CardTitle>
+            <h1 className="text-2xl font-semibold leading-none tracking-tight">Redefinir senha</h1>
             <p className="text-sm text-muted-foreground">Crie uma nova senha para sua conta</p>
           </CardHeader>
           <CardContent>

@@ -4,7 +4,7 @@ import { Mail, ArrowLeft, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
@@ -48,7 +48,7 @@ const EsqueciSenha = () => {
         <Card className="w-full max-w-md border-border shadow-elevated">
           <CardHeader className="items-center pb-2">
             <img src={logo} alt="VoltaExpress" className="mb-4 h-14 w-auto" />
-            <CardTitle className="text-2xl">Recuperar senha</CardTitle>
+            <h1 className="text-2xl font-semibold leading-none tracking-tight">Recuperar senha</h1>
             <p className="text-sm text-muted-foreground">
               Informe seu e-mail para receber o link de recuperação
             </p>

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
@@ -114,7 +114,7 @@ const CadastroPage = () => {
         <Card className="w-full max-w-lg border-border shadow-elevated">
           <CardHeader className="items-center pb-2 text-center">
             <img src={logo} alt="Volta Express Brasil" className="mb-4 h-14 w-auto" />
-            <CardTitle className="text-2xl">Criar conta</CardTitle>
+            <h1 className="text-2xl font-semibold leading-none tracking-tight">Criar conta</h1>
             <p className="text-sm text-muted-foreground">Cadastro gratuito. Em 2 minutos você começa a anunciar.</p>
           </CardHeader>
           <CardContent>
