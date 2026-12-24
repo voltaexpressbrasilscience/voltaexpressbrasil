@@ -70,7 +70,7 @@ const LoginPage = () => {
               <div>
                 <div className="flex items-center justify-between">
                   <Label htmlFor="login-senha">Senha</Label>
-                  <Link to="/esqueci-senha" className="text-xs text-accent-texto hover:underline">
+                  <Link to="/esqueci-senha" className="inline-flex min-h-6 items-center text-xs text-accent-texto hover:underline">
                     Esqueci minha senha
                   </Link>
                 </div>

@@ -114,8 +114,8 @@ const Footer = () => {
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/70 md:flex-row">
           <p>© {new Date().getFullYear()} Volta Express Brasil. Cadastro gratuito; a negociação do frete é direta entre as partes.</p>
           <div className="flex gap-4">
-            <Link to="/privacidade" className="hover:text-white">Privacidade</Link>
-            <Link to="/termos" className="hover:text-white">Termos</Link>
+            <Link to="/privacidade" className="inline-flex min-h-6 items-center hover:text-white max-md:min-h-11">Privacidade</Link>
+            <Link to="/termos" className="inline-flex min-h-6 items-center hover:text-white max-md:min-h-11">Termos</Link>
           </div>
         </div>
       </div>
