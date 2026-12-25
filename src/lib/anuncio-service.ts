@@ -297,7 +297,9 @@ export async function carregarBaseVolta(anuncioId: string): Promise<BaseVolta | 
     .eq("id", anuncioId)
     .eq("tipo_anuncio", "V")
     .maybeSingle();
-  if (error || !data) return null;
+  // C6: falha de rede não é "anúncio não encontrado"; a tela tem um aviso para cada caso.
+  if (error) throw error;
+  if (!data) return null;
   const linha = data as LinhaAnuncio;
   const [completo] = await hidratar([linha]);
   if (!completo || !linha.veiculo_id) return null;
