@@ -45,8 +45,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
-    // C6: sem rede, o Supabase mantém a sessão. A pessoa precisa saber que a conta continua aberta.
-    if (error) toast.error("Você ainda não saiu da conta", { description: mensagemErro(error) });
+    // C6: sem rede, o Supabase mantém a sessão. A pessoa precisa saber que a conta continua aberta. O id evita 2 avisos em 2 toques.
+    if (error) toast.error("Você ainda não saiu da conta", { id: "sair", description: mensagemErro(error) });
   };
 
   return (

@@ -52,6 +52,7 @@ describe("Sair", () => {
     falso.erroAoSair = { message: "Failed to fetch" };
     await sair();
     await waitFor(() => expect(falso.avisos).toHaveBeenCalledWith("Você ainda não saiu da conta", {
+      id: "sair",
       description: "Sem conexão com o servidor. Confira a internet e tente de novo.",
     }));
   });
