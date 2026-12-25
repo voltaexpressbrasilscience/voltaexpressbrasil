@@ -1,5 +1,8 @@
 # Relatório — Plataforma Volta Express
 
+> **Registro histórico.** Diagnóstico de setembro de 2026. O estado atual está em [MVP.md](MVP.md).
+
+
 > Diagnóstico em set/2026 e execução do plano no mesmo mês. Foco: o match entre as duas personas.
 
 ## 1. Situação antes

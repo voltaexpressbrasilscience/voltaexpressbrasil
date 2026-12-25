@@ -1,5 +1,8 @@
 # Versão 3 — anotações de execução (para revisão do Douglas)
 
+> **Registro histórico.** Anotações da execução da v3. O estado atual está em [MVP.md](MVP.md).
+
+
 Trabalho feito sem supervisão, na branch `feature/projeto`. Aqui ficam as decisões tomadas no caminho
 e o que depende de você. O resumo final está no fim deste arquivo.
 

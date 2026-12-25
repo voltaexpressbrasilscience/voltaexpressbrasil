@@ -5,7 +5,7 @@ Rodar localmente apontando para o banco de produção mistura dados de teste com
 Use um projeto **gratuito** de desenvolvimento (o plano free permite 2 projetos). A produção não é tocada.
 
 ## Pré-requisitos
-- Node.js 20 ou superior (`node --version`)
+- Node.js 22 (`node --version`)
 - Git Bash
 - Conta no Supabase
 
@@ -31,6 +31,8 @@ No projeto dev: **SQL Editor → New query**. Abra cada arquivo de `supabase/mig
 
 A migração 10 ativa a extensão **PostGIS** sozinha. Se aparecer erro de permissão, ative em **Database → Extensions → postgis** e rode de novo.
 
+As migrações depois da 10 estão em [APLICAR-NO-DEV.md](APLICAR-NO-DEV.md).
+
 Rode cada migração uma única vez. A 7 falha de propósito se rodada depois da 10 (a 10 altera a função de contatos).
 
 ## 3. Configurar a autenticação (somente no dev)
@@ -46,20 +48,20 @@ VITE_SUPABASE_PUBLISHABLE_KEY=SUA_CHAVE_PUBLICA_DEV
 VITE_GOOGLE_MAPS_BROWSER_KEY=SUA_CHAVE_DO_MAPS_PARA_NAVEGADOR
 ```
 
-URL e chave ficam em **Project Settings → API** do projeto **dev**. A chave do Maps é opcional: sem ela, o código usa a chave antiga como reserva.
+URL e chave ficam em **Project Settings → API** do projeto **dev**. A chave do Maps é opcional: sem ela, o mapa não carrega e o resto funciona.
 
 ## 5. Rodar
 ```bash
-cd /c/ambiente-projeto/veb/voltaexpress
-npm install
-npm run dev
+cd voltaexpressbrasil   # a pasta do clone
+npm ci
+npm run dev -- --host localhost
 ```
 Abra http://localhost:8080.
 
 Outros comandos:
 ```bash
-npm test          # 13 testes
-npm run build     # build de produção
+npm test          # todos os testes; não precisa de banco
+npm run build     # build de produção, na pasta dist/
 ```
 
 ## 6. Rotas no mapa e preço sugerido (Google) — recomendado

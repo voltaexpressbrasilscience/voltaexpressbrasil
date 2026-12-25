@@ -1,5 +1,8 @@
 # Dados de Demonstração — Plataforma Volta Express (Match v2)
 
+> **Registro histórico.** As datas dos anúncios venceram. Use [DEMONSTRACAO-V3.md](DEMONSTRACAO-V3.md).
+
+
 > Somente no projeto **dev**. Todos os nomes, documentos e telefones são **fictícios**.
 > E-mails: use o seu Gmail com "+" (ex.: `seu.email+veb-carlos@gmail.com`); com "Confirm email" desligado, nenhuma mensagem é enviada.
 

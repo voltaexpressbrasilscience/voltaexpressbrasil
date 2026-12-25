@@ -24,7 +24,17 @@ Requisitos: Node 22 e npm (o projeto usa só `package-lock.json`).
    npm ci
    ```
 
-2. Crie um `.env` na raiz (ele não vai para o Git) com as chaves do seu projeto Supabase e do Maps:
+2. Só para olhar as telas, sem banco, suba com um endereço fictício:
+
+   ```bash
+   VITE_SUPABASE_URL=http://localhost:54321 VITE_SUPABASE_PUBLISHABLE_KEY=teste npm run dev -- --host localhost
+   ```
+
+   Abra http://localhost:8080. As telas públicas abrem, mas não há login, cadastro nem anúncios. Ctrl+C para o servidor. Sem as duas variáveis, a tela para na abertura e não carrega.
+
+### Com banco
+
+1. Crie um `.env` na raiz (ele não vai para o Git) com as chaves do seu projeto Supabase de **desenvolvimento** e do Maps. Com as chaves da produção, o que você cadastrar é gravado no site de verdade.
 
    ```env
    VITE_SUPABASE_URL=https://<seu-projeto>.supabase.co
@@ -35,12 +45,12 @@ Requisitos: Node 22 e npm (o projeto usa só `package-lock.json`).
 
    `VITE_SITE_URL` é o endereço usado nos links dos e-mails (confirmação e troca de senha). Em produção, é o domínio do site.
 
-3. Prepare o banco: aplique as migrations de `supabase/migrations/` em ordem e publique as functions de `supabase/functions/`. O roteiro passo a passo está em [docs/APLICAR-NO-DEV.md](docs/APLICAR-NO-DEV.md).
+2. Prepare o banco: aplique as migrations de `supabase/migrations/` em ordem e publique as functions de `supabase/functions/`. O roteiro passo a passo está em [docs/APLICAR-NO-DEV.md](docs/APLICAR-NO-DEV.md).
 
-4. Suba o servidor:
+3. Suba o servidor:
 
    ```bash
-   npm run dev   # http://localhost:8080
+   npm run dev -- --host localhost   # http://localhost:8080
    ```
 
 ## Checagens
@@ -48,22 +58,35 @@ Requisitos: Node 22 e npm (o projeto usa só `package-lock.json`).
 O CI (`.github/workflows/qualidade.yml`) roda os mesmos 4 passos depois do `npm ci`. Rode antes de abrir um PR:
 
 ```bash
-npm run lint
+npm run lint      # termina com 0 erros; os 8 avisos são conhecidos
 npx tsc --noEmit -p tsconfig.app.json
 npm test          # não precisa de Supabase: os testes usam variáveis falsas
 npm run build
 ```
 
+Com o computador ocupado, um teste pode falhar com "Test timed out". Rode de novo com menos processos: `npm test -- --maxWorkers=3 --minWorkers=1`.
+
 ## Branches
 
-- `main`: o que está publicado. Só recebe PR revisado.
+- `main`: a versão de produção. Só recebe PR revisado.
 - Uma branch por entrega: `feature/…`, `fix/…` ou `docs/…`, mesclada com `--no-ff`.
+
+## Montar
+
+O Vite gera o site na pasta `dist/`. Para ver o resultado montado, com o endereço fictício:
+
+```bash
+VITE_SUPABASE_URL=http://localhost:54321 VITE_SUPABASE_PUBLISHABLE_KEY=teste npm run build
+npm run preview -- --host localhost   # http://localhost:4173
+```
 
 ## Documentação
 
+Os documentos com o aviso "Registro histórico" no topo contam como o projeto chegou aqui e não valem como estado atual.
+
 | Documento | Conteúdo |
 |---|---|
-| [docs/STATUS-MVP.md](docs/STATUS-MVP.md) | Status e o que falta para o MVP |
+| [docs/MVP.md](docs/MVP.md) | Critérios do MVP e o que falta |
 | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Arquitetura |
 | [docs/MATCH-PONTUACAO-V3.md](docs/MATCH-PONTUACAO-V3.md) | Regras e pontuação do match |
 | [docs/AMBIENTE-LOCAL.md](docs/AMBIENTE-LOCAL.md) | Ambiente local e passagem para produção |
@@ -71,6 +94,10 @@ npm run build
 | [docs/DEMONSTRACAO-V3.md](docs/DEMONSTRACAO-V3.md) | Usuários e anúncios de demonstração |
 | [docs/DECISOES.md](docs/DECISOES.md) | Decisões do produto |
 | [docs/sql/](docs/sql/) | Consultas de diagnóstico e de demonstração |
+
+## Licença
+
+Este repositório ainda não tem arquivo de licença.
 
 ---
 

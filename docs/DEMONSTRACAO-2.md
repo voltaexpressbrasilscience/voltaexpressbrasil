@@ -1,5 +1,8 @@
 # Dados e Roteiro de Demonstração — Volta Express Brasil
 
+> **Registro histórico.** Roteiro do Match v2. Use [DEMONSTRACAO-V3.md](DEMONSTRACAO-V3.md).
+
+
 > **Ambiente:** projeto `dev`
 > **Objetivo:** demonstrar o funcionamento da plataforma Volta Express Brasil e validar o comportamento do **Match v2**.
 > **Dados:** todos os nomes, documentos e telefones utilizados neste roteiro são fictícios.
