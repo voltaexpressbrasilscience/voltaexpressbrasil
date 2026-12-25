@@ -85,16 +85,24 @@ describe("ResetPassword", () => {
   it("senha atualizada: chama updateUser, encerra a sessão e leva ao login", async () => {
     await trocarSenha();
     await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ password: "NovaSenha#1" }));
-    await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
+    await waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("tela de login", {}, { timeout: 4000 })).toBeInTheDocument();
     expect(descricoes()).toEqual(["Você será redirecionado para o login."]);
+  });
+
+  it("enquanto a conta está saindo, o botão continua desativado", async () => {
+    auth.signOut.mockReturnValue(new Promise(() => {}));
+    await trocarSenha();
+    await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
+    await act(async () => {});
+    expect(document.querySelector('button[type="submit"]')).toBeDisabled();
   });
 
   it("senha atualizada, mas a saída falhou: diz que a conta continua aberta e não leva ao login", async () => {
     auth.signOut.mockResolvedValue({ error: { message: "Failed to fetch" } });
     await trocarSenha();
     expect(await screen.findByText("página inicial")).toBeInTheDocument();
-    expect(descricoes()).toEqual(["Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no menu."]);
+    expect(descricoes()).toEqual(["Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no alto da página."]);
     expect(avisos.error).not.toHaveBeenCalled();
   });
 });
