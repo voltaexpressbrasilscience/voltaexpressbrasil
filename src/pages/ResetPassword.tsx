@@ -66,10 +66,18 @@ const ResetPassword = () => {
     if (error) {
       toast.error("Não foi possível redefinir a senha", { description: mensagemErro(error) });
     } else {
+      // C6: a senha nova já vale. Se a saída falhar, o Supabase mantém a sessão, e a tela diz isso em vez de levar ao login.
+      const { error: erroAoSair } = await supabase.auth.signOut();
+      if (erroAoSair) {
+        toast.success("Senha redefinida com sucesso!", {
+          description: "Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no menu.",
+        });
+        navigate("/");
+        return;
+      }
       toast.success("Senha redefinida com sucesso!", {
         description: "Você será redirecionado para o login.",
       });
-      await supabase.auth.signOut();
       setTimeout(() => navigate("/login"), 2000);
     }
   };

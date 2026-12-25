@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 const auth = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -13,7 +13,8 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth } }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const avisos = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast: avisos }));
 
 import ResetPassword from "@/pages/ResetPassword";
 
@@ -22,8 +23,12 @@ let ouvinte: ((evento: string) => void) | null = null;
 const abrir = (hash = "") => {
   window.history.replaceState(null, "", `/reset-password${hash}`);
   return render(
-    <MemoryRouter>
-      <ResetPassword />
+    <MemoryRouter initialEntries={["/reset-password"]}>
+      <Routes>
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/" element={<p>página inicial</p>} />
+        <Route path="/login" element={<p>tela de login</p>} />
+      </Routes>
     </MemoryRouter>,
   );
 };
@@ -68,13 +73,28 @@ describe("ResetPassword", () => {
     expect(await screen.findByPlaceholderText("Mínimo 8 caracteres")).toBeInTheDocument();
   });
 
-  it("senha atualizada: chama updateUser e encerra a sessão", async () => {
+  const trocarSenha = async () => {
     auth.getSession.mockResolvedValue({ data: { session: { access_token: "t" } } });
     abrir();
     fireEvent.change(await screen.findByPlaceholderText("Mínimo 8 caracteres"), { target: { value: "NovaSenha#1" } });
     fireEvent.change(screen.getByPlaceholderText("Repita a nova senha"), { target: { value: "NovaSenha#1" } });
     fireEvent.click(screen.getByRole("button", { name: /redefinir senha/i }));
+  };
+  const descricoes = () => avisos.success.mock.calls.map(([, extra]) => extra.description);
+
+  it("senha atualizada: chama updateUser, encerra a sessão e leva ao login", async () => {
+    await trocarSenha();
     await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ password: "NovaSenha#1" }));
     await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
+    expect(await screen.findByText("tela de login", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(descricoes()).toEqual(["Você será redirecionado para o login."]);
+  });
+
+  it("senha atualizada, mas a saída falhou: diz que a conta continua aberta e não leva ao login", async () => {
+    auth.signOut.mockResolvedValue({ error: { message: "Failed to fetch" } });
+    await trocarSenha();
+    expect(await screen.findByText("página inicial")).toBeInTheDocument();
+    expect(descricoes()).toEqual(["Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no menu."]);
+    expect(avisos.error).not.toHaveBeenCalled();
   });
 });
