@@ -1,6 +1,7 @@
 /*
  * fluxo-completo.test.tsx — o caminho principal da plataforma, do começo ao fim, com o App de verdade (C3 e C11 do MVP).
- * A empresa entra e publica a carga; o caminhoneiro entra, acha essa carga no Match e abre o WhatsApp de quem publicou.
+ * 1. A empresa entra e publica a carga; o caminhoneiro entra, acha essa carga no Match e abre o WhatsApp de quem publicou.
+ * 2. Quem chega sem conta se cadastra, entra, anuncia a ida e, pelo Painel, anuncia a volta do mesmo caminhão.
  * Nenhuma tela, serviço ou rota é trocada: só a rede é simulada, por um banco de memória que guarda o que as telas enviam.
  * O que não está aqui: a conta do match (é SQL, roda no banco), o mapa do Google e a aparência (isso pede navegador).
  */
@@ -10,7 +11,7 @@ import App from "@/App";
 
 const EMPRESA = { id: "11111111-1111-4111-8111-111111111111", email: "empresa@teste.local", tipo: "E", nome: "Empresa Teste", telefone: ["32", "98888", "7777"].join("") };
 const MOTORISTA = { id: "22222222-2222-4222-8222-222222222222", email: "motorista@teste.local", tipo: "C", nome: "Motorista Teste", telefone: ["32", "97777", "6666"].join("") };
-const CONTAS = [EMPRESA, MOTORISTA];
+let CONTAS = [EMPRESA, MOTORISTA];
 const SENHA = "senha-de-teste";
 
 const dia = (n: number) => {
@@ -25,6 +26,7 @@ interface Publicado extends Dados { id: string; dono: string; status: string }
 let publicados: Publicado[] = [];
 let interesses: { anuncio: unknown; score: unknown; de: string }[] = [];
 let foraDoBanco: string[] = [];
+let cadastros: Dados[] = [];
 
 const base64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const usuario = (c: typeof EMPRESA) => ({ id: c.id, aud: "authenticated", role: "authenticated", email: c.email, app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" });
@@ -46,13 +48,15 @@ const TABELAS: Record<string, (eu?: typeof EMPRESA) => Dados[]> = {
   vt_usuario: () => CONTAS.map((c) => ({ user_id: c.id, nome: c.nome, tipo_usuario: c.tipo, email: c.email, telefone: c.telefone })),
   vt_anuncio: () => publicados.map((p) => ({
     id: p.id, tipo_anuncio: p.tipo, valor_sugerido: p.valor, data_disponivel_inicio: p.data_inicio, data_disponivel_fim: p.data_fim, created_at: "2026-12-01T00:00:00Z",
-    veiculo_id: null, mercadoria_id: `m-${p.id}`, origem_id: `o-${p.id}`, destino_id: `d-${p.id}`, user_id: p.dono, status: p.status, distancia_km: null,
+    veiculo_id: p.tipo === "V" ? `v-${p.placa}` : null, mercadoria_id: p.tipo === "C" ? `m-${p.id}` : null, origem_id: `o-${p.id}`, destino_id: `d-${p.id}`, user_id: p.dono, status: p.status, distancia_km: null,
   })),
   vt_localizacao: () => publicados.flatMap((p) => [
     { id: `o-${p.id}`, cidade: p.origem_cidade, estado: p.origem_uf, latitude: null, longitude: null },
     { id: `d-${p.id}`, cidade: p.destino_cidade, estado: p.destino_uf, latitude: null, longitude: null },
   ]),
-  vt_mercadoria: () => publicados.map((p) => ({ id: `m-${p.id}`, descricao: p.descricao, categoria_carga: p.categoria_carga, exige_refrigeracao: p.exige_refrigeracao, peso_kg: p.peso_kg, volume_m3: p.volume_m3 })),
+  vt_veiculo: () => publicados.filter((p) => p.tipo === "V").map((p) => ({ id: `v-${p.placa}`, placa: p.placa, tipo_veiculo: p.tipo_veiculo, capacidade_peso_kg: p.capacidade_kg, capacidade_volume_m3: p.capacidade_m3 })),
+  vt_carroceria: () => publicados.filter((p) => p.tipo === "V").map((p) => ({ veiculo_id: `v-${p.placa}`, tipo_carroceria: p.tipo_carroceria, refrigerado: p.refrigerado })),
+  vt_mercadoria: () => publicados.filter((p) => p.tipo === "C").map((p) => ({ id: `m-${p.id}`, descricao: p.descricao, categoria_carga: p.categoria_carga, exige_refrigeracao: p.exige_refrigeracao, peso_kg: p.peso_kg, volume_m3: p.volume_m3 })),
 };
 
 const FUNCOES: Record<string, (p: Dados, eu: typeof EMPRESA) => unknown> = {
@@ -96,6 +100,14 @@ async function rede(entrada: RequestInfo | URL, opcoes: RequestInit = {}): Promi
   if (url.pathname === "/auth/v1/token") {
     const conta = CONTAS.find((c) => c.email === dados.email);
     return conta && dados.password === SENHA ? responder(sessao(conta)) : responder({ code: "invalid_credentials", msg: "Invalid login credentials" }, 400);
+  }
+  if (url.pathname === "/auth/v1/signup") {
+    // No banco, um gatilho cria o perfil a partir destes dados. Sem sessão na resposta: a pessoa ainda entra pelo login.
+    const perfil = dados.data as Record<string, string>;
+    cadastros.push(dados);
+    const nova = { id: "33333333-3333-4333-8333-333333333333", email: String(dados.email), tipo: perfil.tipo_usuario, nome: perfil.nome, telefone: perfil.telefone };
+    CONTAS.push(nova);
+    return responder(usuario(nova));
   }
   if (url.pathname === "/auth/v1/logout") return responder(null, 204);
   if (url.pathname.startsWith("/functions/")) return responder({ error: "sem chave" }, 503); // sem Google: o app segue pelas cidades
@@ -145,6 +157,8 @@ describe("caminho principal: da carga publicada ao contato", () => {
     publicados = [];
     interesses = [];
     foraDoBanco = [];
+    cadastros = [];
+    CONTAS = [EMPRESA, MOTORISTA];
     localStorage.clear();
     whatsapp = { location: { href: "" }, close: () => {} };
     vi.spyOn(window, "open").mockImplementation(() => whatsapp as unknown as Window);
@@ -207,6 +221,66 @@ describe("caminho principal: da carga publicada ao contato", () => {
     await waitFor(() => expect(whatsapp.location.href).toContain(`phone=55${EMPRESA.telefone}`));
     expect(decodeURIComponent(whatsapp.location.href)).toContain("São Paulo → Juiz de Fora");
     expect(interesses).toEqual([{ anuncio: "anuncio-1", score: 88, de: MOTORISTA.id }]);
+    expect(foraDoBanco).toEqual([]);
+  }, 60000);
+
+  it("quem chega sem conta se cadastra, anuncia a ida e, pelo Painel, anuncia a volta", async () => {
+    // O link da landing já traz a persona marcada.
+    window.history.pushState({}, "", "/cadastro?perfil=caminhao");
+    render(<App />);
+    await screen.findByLabelText("Nome completo do responsável", {}, { timeout: 8000 });
+    expect(screen.getByRole("radio", { name: /tenho caminhão/i })).toBeChecked();
+    const nova = { id: "", email: "nova@teste.local", tipo: "C", nome: "Pessoa Nova", telefone: ["32", "96666", "5555"].join("") };
+    campo("Nome completo do responsável", nova.nome);
+    campo("CPF", "529.982.247-25");
+    campo("E-mail", nova.email);
+    campo("WhatsApp com DDD", nova.telefone);
+    campo("Senha", SENHA);
+    const criar = () => fireEvent.click(screen.getByRole("button", { name: "Criar minha conta" }));
+    // Sem o aceite, nada vai ao banco.
+    criar();
+    expect(await screen.findByText(/aceite os Termos de Uso e a Política de Privacidade\.$/)).toBeInTheDocument();
+    expect(cadastros).toEqual([]);
+    fireEvent.click(screen.getByRole("checkbox"));
+    criar();
+    await titulo("Entrar na plataforma");
+    expect(cadastros).toHaveLength(1);
+    expect(cadastros[0].data).toMatchObject({ tipo_usuario: "C", documento: "52998224725", aceite_privacidade: "true", versao_politica: expect.any(String), versao_termos: expect.any(String) });
+    await entrar(nova);
+    await waitFor(() => expect(window.location.pathname).toBe("/"), { timeout: 8000 });
+
+    // A ida: Juiz de Fora para São Paulo.
+    await waitFor(() => irPeloMenu(/anunciar/i), { timeout: 8000 });
+    await titulo("Criar anúncio");
+    campo("Placa", "ABC1D23");
+    await escolher("Tipo de veículo", "Truck");
+    campo("Capacidade (kg)", "14000");
+    campo("Volume (m³)", "45");
+    await escolher("Tipo de carroceria", "Baú");
+    campo("Cidade de origem", "Juiz de Fora");
+    await escolher("UF de origem", "MG");
+    campo("Cidade de destino", "São Paulo");
+    await escolher("UF de destino", "SP");
+    campo("Data início", dia(3));
+    campo("Data fim", dia(5));
+    fireEvent.click(screen.getByRole("button", { name: "Publicar anúncio" }));
+
+    // A volta: o Painel leva ao formulário já preenchido, com o trajeto invertido e a data depois da ida.
+    await titulo("Meu painel");
+    fireEvent.click(await screen.findByRole("link", { name: "Anunciar a volta de São Paulo para Juiz de Fora" }, { timeout: 8000 }));
+    await titulo("Criar anúncio");
+    await waitFor(() => expect(screen.getByLabelText("Placa")).toHaveValue("ABC1D23"));
+    expect(screen.getByLabelText("Cidade de origem")).toHaveValue("São Paulo");
+    expect(screen.getByLabelText("Cidade de destino")).toHaveValue("Juiz de Fora");
+    expect(screen.getByLabelText("Data início")).toHaveValue(dia(5));
+    fireEvent.click(screen.getByRole("button", { name: "Publicar anúncio" }));
+
+    await titulo("Meu painel");
+    expect(await screen.findAllByRole("link", { name: /^Anunciar a volta de/ }, { timeout: 8000 })).toHaveLength(2);
+    const [ida, volta] = publicados;
+    const caminhao = { placa: "ABC1D23", tipo_veiculo: "Truck", tipo_carroceria: "Baú", capacidade_kg: 14000, capacidade_m3: 45, dono: ida.dono };
+    expect(ida).toMatchObject({ ...caminhao, origem_uf: "MG", destino_uf: "SP" });
+    expect(volta).toMatchObject({ ...caminhao, origem_cidade: "São Paulo", origem_uf: "SP", destino_cidade: "Juiz de Fora", destino_uf: "MG", data_inicio: dia(5), data_fim: dia(7) });
     expect(foraDoBanco).toEqual([]);
   }, 60000);
 });
