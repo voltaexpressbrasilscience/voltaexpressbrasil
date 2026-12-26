@@ -40,6 +40,7 @@ export const NADA_GRAVADO = "Nada foi alterado. Saia, entre de novo e tente outr
 export function mensagemErro(err: unknown, padrao = "Algo deu errado. Tente de novo em instantes."): string {
   const texto = textoDoErro(err).trim();
   if (!texto) return padrao;
+  if (texto === NADA_GRAVADO) return NADA_GRAVADO; // sem acento: não passaria na regra das mensagens em português, abaixo
   for (const [padraoErro, mensagem] of TRADUCOES) {
     if (padraoErro.test(texto)) return mensagem;
   }

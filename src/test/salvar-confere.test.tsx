@@ -32,6 +32,16 @@ const { banco, sessao, avisos } = vi.hoisted(() => {
   };
 });
 
+const ANUNCIO = {
+  id: "a1", tipo_anuncio: "V", status: "ATIVO", origem_cidade: "Juiz de Fora", origem_estado: "MG", destino_cidade: "São Paulo", destino_estado: "SP",
+  tipo_veiculo: "Truck", tipo_carroceria: "Baú", data_inicio: "2099-01-01", data_fim: "2099-01-10", valor_sugerido: null, distancia_km: 500,
+};
+// Só a leitura do painel é simulada; pausar passa pelo serviço de verdade.
+vi.mock("@/lib/anuncio-service", async (original) => ({
+  ...(await original<typeof import("@/lib/anuncio-service")>()),
+  carregarPainel: async () => null,
+  buscarMeusAnuncios: async () => [ANUNCIO],
+}));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: banco.from } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => sessao }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
@@ -40,6 +50,7 @@ vi.mock("sonner", () => {
   return { toast: { success: anotar("certo"), error: anotar("erro") } };
 });
 
+import PainelPage from "@/pages/Painel";
 import PerfilPage from "@/pages/Perfil";
 import { alterarStatusAnuncio } from "@/lib/anuncio-service";
 import { NADA_GRAVADO } from "@/lib/erros";
@@ -129,6 +140,13 @@ describe("Mudar a situação do anúncio", () => {
     banco.resposta = { data: [{ id: "a1" }], error: null };
     await expect(alterarStatusAnuncio("a1", "PAUSADO")).resolves.toBeUndefined();
     expect(banco.gravacoes).toEqual([{ tabela: "vt_anuncio", dados: { status: "PAUSADO" }, filtro: ["id", "a1"], colunas: "id" }]);
+  });
+
+  it("no Painel, a pessoa lê o motivo, e não o aviso genérico", async () => {
+    banco.resposta = { data: [], error: null };
+    render(<MemoryRouter><PainelPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", { name: /Pausar/ }));
+    await waitFor(() => expect(avisos).toEqual([["erro", "Não foi possível alterar o anúncio", NADA_GRAVADO]]));
   });
 
   it("se nenhuma linha mudou, falha em vez de dizer que deu certo", async () => {
