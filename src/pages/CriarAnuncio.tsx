@@ -69,9 +69,12 @@ const CriarAnuncioPage = () => {
   // A referência nunca fica abaixo do piso mínimo da ANTT (P49).
   const viagem = { tipoAnuncio, km: rota?.distanciaKm, valorKm, dataISO: hojeISO(), tipoVeiculo, categoria: categoriaCarga };
   const referencia = referenciaComPiso(viagem);
+  // Carreta de 5 ou 6 eixos: um valor para cada. Quem escolhe um diz quantos eixos tem, e o aviso passa a usar só esse piso.
+  const [eixosEscolhidos, setEixosEscolhidos] = useState<{ tipo: string; eixos: number } | null>(null);
   const pisos = pisosPossiveis(viagem);
-  // Com mais de um piso possível, o quadro diz de quantos eixos é o dele.
-  const eixosDoPiso = pisos.length > 1 ? pisos.find((p) => p.valor === referencia.piso)?.eixos : undefined;
+  const pisosDoAviso = pisos.filter((p) => eixosEscolhidos?.tipo !== tipoVeiculo || pisos.length === 1 || p.eixos === eixosEscolhidos.eixos);
+  const porEixos = pisos.map(({ eixos }) => ({ eixos, valor: referenciaComPiso({ ...viagem, eixos }).valor }));
+  const variaComEixos = new Set(porEixos.map((o) => o.valor)).size > 1;
   const valorReferencia = referencia.valor;
   const [calculatingRoute, setCalculatingRoute] = useState(false);
 
@@ -422,11 +425,25 @@ const CriarAnuncioPage = () => {
                     <Input id="data-fim" type="date" min={dataInicio || hoje} className="mt-1" required value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
                   </div>
                 </div>
-                {valorReferencia > 0 && (
+                {valorReferencia > 0 && variaComEixos && (
+                  <div role="group" aria-labelledby="valor-por-eixos" className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+                    <p id="valor-por-eixos" className="text-sm text-muted-foreground">
+                      Valor de referência para esta viagem. Quantos eixos tem o caminhão, contando os suspensos?
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                      {porEixos.map(({ eixos, valor }) => (
+                        <Button key={eixos} type="button" variant="link" className="h-auto min-h-6 whitespace-normal p-0 text-left font-mono text-lg font-bold text-primary" onClick={() => { setEixosEscolhidos({ tipo: tipoVeiculo, eixos }); setValorSugerido(String(valor)); }}>
+                          {eixos} eixos: usar {formatarReais(valor)}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {valorReferencia > 0 && !variaComEixos && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
                     <span className="text-sm text-muted-foreground">
                       {referencia.subiuParaPiso
-                        ? `Piso mínimo da ANTT para esta viagem${eixosDoPiso ? ` com ${eixosDoPiso} eixos` : ""} (${formatarReais(referencia.piso ?? 0)})`
+                        ? `Piso mínimo da ANTT para esta viagem (${formatarReais(referencia.piso ?? 0)})`
                         : `Referência da plataforma (${formatarValorKm(valorKm)})`}
                     </span>
                     <Button type="button" variant="link" className="h-auto p-0 font-mono text-lg font-bold text-primary" onClick={() => setValorSugerido(String(valorReferencia))}>
@@ -438,7 +455,7 @@ const CriarAnuncioPage = () => {
                   <Label htmlFor="valor">Valor (R$)</Label>
                   <Input id="valor" type="number" min={0} inputMode="decimal" placeholder="8500" className="mt-1" aria-describedby="aviso-piso" value={valorSugerido} onChange={(e) => setValorSugerido(e.target.value)} />
                 </div>
-                <AvisoPiso id="aviso-piso" valor={valorSugerido} pisos={pisos} />
+                <AvisoPiso id="aviso-piso" valor={valorSugerido} pisos={pisosDoAviso} />
               </CardContent>
             </Card>
 

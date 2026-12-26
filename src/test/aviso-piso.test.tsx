@@ -149,17 +149,25 @@ describe("Publicar anúncio abaixo do piso", () => {
   });
 
   // 480 km, carga geral: 5 eixos R$ 3.935,19; 6 eixos R$ 4.288,59.
-  it.each([["Carreta", 5], ["Carreta estendida", 6]])("%s: entre os pisos de 5 e de 6 eixos, avisa dos dois", async (tipo, padrao) => {
+  it.each(["Carreta", "Carreta estendida"])("%s: entre os pisos de 5 e de 6 eixos, avisa dos dois; ao escolher os eixos, usa só o dele", async (tipo) => {
     estado.tipo = tipo;
     abrir();
-    await screen.findByRole("button", { name: /^Usar/ }, { timeout: 4000 });
+    const usar5 = await screen.findByRole("button", { name: /^5 eixos: usar R\$\s3\.940,00$/ }, { timeout: 4000 });
     const valor = screen.getByLabelText("Valor (R$)");
     fireEvent.change(valor, { target: { value: "4000" } });
     const aviso = await screen.findByText(TEXTO, {}, { timeout: 3000 });
-    expect(aviso).toHaveTextContent(/^Com 6 eixos, este valor/);
-    expect(aviso).toHaveTextContent(/4\.288,59.*3\.935,19/);
-    expect(screen.getByText(new RegExp(`^Piso mínimo da ANTT para esta viagem com ${padrao} eixos`))).toBeInTheDocument();
-  });
+    expect(aviso).toHaveTextContent(/^Com 6 eixos, este valor.*4\.288,59.*3\.935,19/);
+
+    fireEvent.click(usar5); // a sugestão da tela não pode ser contrariada pelo aviso da tela
+    expect(valor).toHaveValue(3940);
+    await new Promise((r) => setTimeout(r, PAUSA_MS + 200));
+    expect(screen.queryByText(TEXTO)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /^6 eixos: usar R\$\s4\.290,00$/ }));
+    expect(valor).toHaveValue(4290);
+    fireEvent.change(valor, { target: { value: "4000" } });
+    expect(await screen.findByText(TEXTO, {}, { timeout: 3000 })).toHaveTextContent("caminhão de 6 eixos");
+  }, 15000);
 
   it("sem rota calculada, não opina", async () => {
     estado.rota = false;

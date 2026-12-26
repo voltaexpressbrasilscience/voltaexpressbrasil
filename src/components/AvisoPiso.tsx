@@ -41,8 +41,8 @@ export default function AvisoPiso({ id, valor, pisos }: AvisoPisoProps) {
             {menor === maior
               ? `Este valor está abaixo do piso mínimo da ANTT para esta viagem (${formatarReais(maior.valor)}). O cálculo usa um caminhão de ${maior.eixos} eixos; ${maior.eixos === 2 ? "com mais eixos, o piso é maior" : "com outro número de eixos, o piso muda"}. Para seguir a tabela, informe pelo menos esse valor.`
               : numero < menor.valor
-                ? `Este valor está abaixo do piso mínimo da ANTT para esta viagem: ${formatarReais(menor.valor)} com ${menor.eixos} eixos e ${formatarReais(maior.valor)} com ${maior.eixos}. Conte todos os eixos, mesmo os suspensos.`
-                : `Com ${maior.eixos} eixos, este valor está abaixo do piso mínimo da ANTT para esta viagem (${formatarReais(maior.valor)}). Com ${menor.eixos} eixos, o piso é ${formatarReais(menor.valor)}. Conte todos os eixos, mesmo os suspensos.`}
+                ? `Este valor está abaixo do piso mínimo da ANTT para esta viagem: ${formatarReais(menor.valor)} com ${menor.eixos} eixos e ${formatarReais(maior.valor)} com ${maior.eixos}. Informe pelo menos o piso do seu número de eixos, contando os suspensos.`
+                : `Com ${maior.eixos} eixos, este valor está abaixo do piso mínimo da ANTT para esta viagem: informe pelo menos ${formatarReais(maior.valor)}. Com ${menor.eixos} eixos, o piso é ${formatarReais(menor.valor)}. Conte todos os eixos, mesmo os suspensos.`}
           </span>
         </p>
       )}
