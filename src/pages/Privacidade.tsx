@@ -7,6 +7,7 @@
 import { Link } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EmailContato from "@/components/EmailContato";
 import { CONTATO, VERSAO_POLITICA_TEXTO } from "@/lib/privacidade";
 
 const SECOES = [
@@ -73,7 +74,7 @@ const Privacidade = () => (
           </p>
           <p>
             O canal do Encarregado pelo tratamento de dados pessoais (art. 41 da LGPD) é o e-mail{" "}
-            <a href={`mailto:${CONTATO.email}`} className="text-primary underline">{CONTATO.email}</a>.
+            <EmailContato />.
           </p>
         </Secao>
 
@@ -169,7 +170,7 @@ const Privacidade = () => (
           </ul>
           <p>
             Para exercer qualquer direito, escreva para{" "}
-            <a href={`mailto:${CONTATO.email}`} className="text-primary underline">{CONTATO.email}</a>.
+            <EmailContato />.
             Podemos pedir uma confirmação de identidade para proteger a sua conta. Respondemos em até 15 dias.
             Você também pode reclamar na Autoridade Nacional de Proteção de Dados (ANPD).
           </p>
@@ -213,7 +214,7 @@ const Privacidade = () => (
 
         <Secao id="contato">
           <p>
-            E-mail: <a href={`mailto:${CONTATO.email}`} className="text-primary underline">{CONTATO.email}</a>
+            E-mail: <EmailContato />
             <br />
             WhatsApp:{" "}
             <a href={`https://wa.me/${CONTATO.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">

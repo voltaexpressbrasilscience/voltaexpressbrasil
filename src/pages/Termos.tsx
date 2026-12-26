@@ -7,6 +7,7 @@
 import { Link } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EmailContato from "@/components/EmailContato";
 import { CONTATO, VERSAO_TERMOS_TEXTO } from "@/lib/privacidade";
 
 const SECOES = [
@@ -177,7 +178,7 @@ const Termos = () => (
 
         <Secao id="contato">
           <p>
-            E-mail: <a href={`mailto:${CONTATO.email}`} className="text-primary underline">{CONTATO.email}</a>
+            E-mail: <EmailContato />
             <br />
             WhatsApp:{" "}
             <a href={`https://wa.me/${CONTATO.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">
