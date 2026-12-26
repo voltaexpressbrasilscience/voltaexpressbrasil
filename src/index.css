@@ -247,4 +247,9 @@
   }
 }
 
+/* O cabeçalho fixo tem 65 px: sem esta folga, quem navega com Shift+Tab ou por âncora perde o item atrás dele (WCAG 2.4.11). */
+html {
+  scroll-padding-top: 5rem;
+}
+
 /* Fim de index.css */

@@ -414,7 +414,7 @@ const MatchingPage = () => {
 
               <section aria-live="polite" aria-busy={loading} className="min-w-0 space-y-4">
                 {temMapa && !loading && (
-                  <Card ref={mapa} tabIndex={-1} role="region" aria-label="Mapa da busca" className="scroll-mt-20 overflow-hidden border-border shadow-card">
+                  <Card ref={mapa} tabIndex={-1} role="region" aria-label="Mapa da busca" className="overflow-hidden border-border shadow-card">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 text-sm">
                       <span className="flex items-center gap-2 font-medium text-foreground">
                         {ehPerto ? (
@@ -470,14 +470,14 @@ const MatchingPage = () => {
                 ) : resultado.anuncios.length === 0 ? (
                   <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
                     <MapPin className="mb-4 h-12 w-12 text-muted-foreground/40" aria-hidden="true" />
-                    <h2 ref={tituloResultado} tabIndex={-1} className="scroll-mt-20 font-body text-lg font-medium tracking-normal text-foreground">Nenhum resultado compatível agora</h2>
+                    <h2 ref={tituloResultado} tabIndex={-1} className="font-body text-lg font-medium tracking-normal text-foreground">Nenhum resultado compatível agora</h2>
                     <p className="mt-1 max-w-md text-sm text-muted-foreground">
                       Amplie as datas, retire a UF ou publique seu anúncio: ele passa a aparecer para o outro lado automaticamente.
                     </p>
                   </div>
                 ) : (
                   <>
-                    <h2 ref={tituloResultado} tabIndex={-1} className="flex scroll-mt-20 items-center gap-2 font-body text-sm font-normal tracking-normal text-muted-foreground">
+                    <h2 ref={tituloResultado} tabIndex={-1} className="flex items-center gap-2 font-body text-sm font-normal tracking-normal text-muted-foreground">
                       <Info className="h-4 w-4" aria-hidden="true" />
                       {resultado.anuncios.length} resultado(s), do melhor para o pior encaixe
                     </h2>

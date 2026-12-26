@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo-volta-express.webp";
 
+/** Falso quando o elemento, ou algo em volta dele, está escondido pela largura da tela. */
+const estaNaTela = (e: HTMLElement) => {
+  for (let no: HTMLElement | null = e; no; no = no.parentElement) if (getComputedStyle(no).display === "none") return false;
+  return true;
+};
+
 const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
@@ -18,17 +24,37 @@ const Header = () => {
     ...(user ? [{ label: "Meu painel", href: "/painel", icon: LayoutDashboard }] : []),
   ];
 
-  // Esc fecha o menu recolhido e devolve o foco ao botão que o abriu.
+  // Menu recolhido aberto: Esc fecha e devolve o foco ao botão; o Tab dá a volta entre o botão e o último item; tocar fora fecha.
   const botaoMenu = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      setMobileMenuOpen(false);
-      botaoMenu.current?.focus();
+      const botao = botaoMenu.current;
+      if (!botao || e.defaultPrevented) return;
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+        botao.focus();
+        return;
+      }
+      // Se a tela alargou com o menu aberto, o botão e o menu somem: nada a segurar.
+      if (e.key !== "Tab" || !estaNaTela(botao)) return;
+      const ultimo = [...(menu.current?.querySelectorAll<HTMLElement>("a, button") ?? [])].filter(estaNaTela).pop() ?? botao;
+      const ativo = document.activeElement;
+      const fora = ativo !== botao && !menu.current?.contains(ativo);
+      if (e.shiftKey ? ativo !== botao && !fora : ativo !== ultimo && !fora) return;
+      e.preventDefault();
+      (e.shiftKey && !fora ? ultimo : botao).focus();
+    };
+    const aoTocar = (e: MouseEvent) => {
+      if (!botaoMenu.current?.closest("header")?.contains(e.target as Node)) setMobileMenuOpen(false);
     };
     document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
+    document.addEventListener("click", aoTocar);
+    return () => {
+      document.removeEventListener("keydown", aoTeclar);
+      document.removeEventListener("click", aoTocar);
+    };
   }, [mobileMenuOpen]);
 
   const isActive = (href: string) => location.pathname === href;
@@ -108,7 +134,7 @@ const Header = () => {
 
       {/* Mobile menu */}
       {mobileMenuOpen && (
-        <div className="border-t border-border bg-card p-4 lg:hidden">
+        <div ref={menu} className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-card p-4 lg:hidden">
           <nav className="flex flex-col gap-2">
             {navItems.map((item) => (
               <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
