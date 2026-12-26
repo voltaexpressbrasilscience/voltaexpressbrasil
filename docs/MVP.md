@@ -25,7 +25,7 @@ Acreditamos que **mostrar ao caminhoneiro as cargas no sentido da sua volta, com
 |---|---|---|---|
 | C1 | Problema e público claros | Atende | a seção acima |
 | C2 | Hipótese com meta | Não atende | a meta ainda não foi definida pelo responsável |
-| C3 | Fluxo principal completo (e2e no CI) | Não atende | sem teste de ponta a ponta; o CI roda tipos, lint, testes e build |
+| C3 | Fluxo principal completo (e2e no CI) | Não atende | sem teste de ponta a ponta; o CI roda tipos, lint, testes e build; o caminho da carga publicada ao WhatsApp passa inteiro com o App de verdade e o banco simulado, sem navegador (branch `fluxo-completo`) |
 | C4 | Escopo enxuto | Parcial | a seção "Fora do MVP" acima, ainda a aprovar |
 | C5 | Medição de uso | Não atende | proposta de SQL para medir a busca e a posição (branch `p22-medicao`), ainda não aplicada no banco |
 | C6 | Falhas tratadas | Parcial | erro da busca com aviso e "Tentar de novo" (branch `erro-na-busca`); redefinição de senha (branch `reset-senha`); a home esconde a vitrine quando a busca falha, com teste (branch `testes-telas-publicas`); Painel, Perfil, Matching e "Anunciar a volta" avisam o erro de carga ou de busca, com "Tentar de novo" onde cabe, e cada um tem teste que falha sem a correção (branches `painel-erro`, `perfil-erro`, `matching-erro` e `volta-erro`); aviso com saída quando uma tela ou o mapa não abre (branch `tela-que-nao-abre`) e quando "Sair" ou a saída depois da senha nova falha sem rede (branch `sair-sem-rede`); salvar o perfil e mudar o anúncio avisam quando o banco responde sem erro, mas não grava nada (branch `salvar-confere`); falta conferir no ar |
