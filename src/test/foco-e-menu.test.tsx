@@ -25,7 +25,9 @@ const tab = (e: Element, shiftKey = false) => {
 
 it("a rolagem do foco e das âncoras deixa a altura do cabeçalho livre", () => {
   const css = readFileSync("src/index.css", "utf8");
-  expect(css).toMatch(/html\s*{[^}]*scroll-padding-top:\s*5rem/);
+  expect(css).toMatch(/:where\(main, main \*, footer \*\)\s*{\s*scroll-margin-top:\s*5rem/);
+  // No html, a folga valeria também para o cabeçalho, e cada Tab no menu faria a página subir.
+  expect(css).not.toMatch(/scroll-padding-top:/);
 });
 
 it("menu aberto: do último item o Tab volta ao botão, e o Shift+Tab do botão vai ao último", () => {

@@ -247,9 +247,18 @@
   }
 }
 
-/* O cabeçalho fixo tem 65 px: sem esta folga, quem navega com Shift+Tab ou por âncora perde o item atrás dele (WCAG 2.4.11). */
-html {
-  scroll-padding-top: 5rem;
+/* O cabeçalho fixo tem 65 px: sem esta folga, quem navega com Shift+Tab ou por âncora perde o item atrás dele (WCAG 2.4.11).
+   Não use scroll-padding no html: ele vale também para o cabeçalho, e cada Tab no menu faz a página subir. */
+:where(main, main *, footer *) {
+  scroll-margin-top: 5rem;
+}
+
+/* No campo de data, o foco vai ao dia, ao mês, ao ano e ao calendário, que ficam por dentro e não herdam a folga. */
+input::-webkit-datetime-edit-day-field,
+input::-webkit-datetime-edit-month-field,
+input::-webkit-datetime-edit-year-field,
+input::-webkit-calendar-picker-indicator {
+  scroll-margin-top: 6rem;
 }
 
 /* Fim de index.css */

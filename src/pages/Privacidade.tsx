@@ -29,7 +29,7 @@ const SECOES = [
 const Secao = ({ id, children }: { id: string; children: React.ReactNode }) => {
   const titulo = SECOES.find((s) => s.id === id)?.titulo;
   return (
-    <section id={id} className="scroll-mt-4 space-y-3">
+    <section id={id} className="scroll-mt-24 space-y-3">
       <h2 className="text-xl font-bold text-foreground">{titulo}</h2>
       {children}
     </section>
