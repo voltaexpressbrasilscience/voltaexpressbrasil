@@ -93,8 +93,8 @@ const Header = () => {
           <div className="hidden items-center gap-2 lg:flex">
             {user ? (
               <>
-                <Button asChild variant="ghost" size="sm" className="gap-2">
-                  <Link to="/perfil">
+                <Button asChild variant={isActive("/perfil") ? "default" : "ghost"} size="sm" className="gap-2">
+                  <Link to="/perfil" aria-current={isActive("/perfil") ? "page" : undefined}>
                     <UserCircle className="h-4 w-4" />
                     Perfil
                   </Link>
@@ -154,8 +154,8 @@ const Header = () => {
             <div className="my-2 border-t border-border" />
             {user ? (
               <>
-                <Button asChild variant="ghost" className="w-full justify-start gap-2">
-                  <Link to="/perfil" onClick={() => setMobileMenuOpen(false)}>
+                <Button asChild variant={isActive("/perfil") ? "default" : "ghost"} className="w-full justify-start gap-2">
+                  <Link to="/perfil" aria-current={isActive("/perfil") ? "page" : undefined} onClick={() => setMobileMenuOpen(false)}>
                     <UserCircle className="h-4 w-4" />
                     Perfil
                   </Link>

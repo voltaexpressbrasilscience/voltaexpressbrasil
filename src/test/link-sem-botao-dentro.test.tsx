@@ -51,3 +51,16 @@ it("menu: o leitor de tela sabe qual é a página atual, no computador e no celu
   const atuais = [...container.querySelectorAll("nav")].map((n) => [...n.querySelectorAll("[aria-current]")].map((e) => `${e.tagName} ${e.textContent} ${e.getAttribute("aria-current")}`));
   expect(atuais).toEqual([["A Oportunidades page"], ["A Oportunidades page"]]);
 });
+
+it("menu: em /perfil, o item Perfil fica marcado na tela e para o leitor de tela; fora dele, não", () => {
+  conta.user = { id: "u1" };
+  const perfis = (rota: string) => {
+    const { container, unmount } = render(<MemoryRouter initialEntries={[rota]}><Header /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+    const achados = [...container.querySelectorAll('a[href="/perfil"]')].map((e) => [e.getAttribute("aria-current"), e.classList.contains("bg-primary")]);
+    unmount();
+    return achados;
+  };
+  expect(perfis("/perfil")).toEqual([["page", true], ["page", true]]);
+  expect(perfis("/buscar")).toEqual([[null, false], [null, false]]);
+});
