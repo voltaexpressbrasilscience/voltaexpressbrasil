@@ -2,8 +2,8 @@
  * C7: a home abre com uma foto grande. Sem isto, a foto só começa a baixar depois que a tela é montada.
  * Quem entra pela home já baixa a tela e a foto certa ao mesmo tempo; nas outras telas, nada muda.
  */
-import fotoGrande from "@/assets/hero-bg.webp";
-import fotoCelular from "@/assets/hero-bg-celular.webp";
+import fotoGrande from "@/assets/desenho-topo.svg";
+import fotoCelular from "@/assets/desenho-topo-celular.svg";
 
 export const FOTO_DA_HOME = { grande: fotoGrande, celular: fotoCelular, mediaCelular: "(max-width: 640px)" };
 

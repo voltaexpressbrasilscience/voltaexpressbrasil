@@ -1,5 +1,5 @@
 /*
- * P-09 (C7): limite de peso das imagens. O logo aparece com 56 px de altura e a foto da home
+ * P-09 (C7): limite de peso das imagens. O logo aparece com 56 px de altura e o desenho da home
  * fica sob um degradê de 90%; arquivos maiores só atrasam o carregamento no celular.
  */
 import { describe, it, expect } from "vitest";
@@ -10,6 +10,6 @@ const kb = (arquivo: string) => statSync(resolve(__dirname, "../assets", arquivo
 
 describe("peso das imagens", () => {
   it("o logo tem até 20 KB", () => expect(kb("logo-volta-express.webp")).toBeLessThanOrEqual(20));
-  it("a foto da home tem até 150 KB", () => expect(kb("hero-bg.webp")).toBeLessThanOrEqual(150));
-  it("a foto da home no celular tem até 45 KB", () => expect(kb("hero-bg-celular.webp")).toBeLessThanOrEqual(45));
+  it("o desenho da home tem até 4 KB", () => expect(kb("desenho-topo.svg")).toBeLessThanOrEqual(4));
+  it("o desenho da home no celular tem até 4 KB", () => expect(kb("desenho-topo-celular.svg")).toBeLessThanOrEqual(4));
 });
