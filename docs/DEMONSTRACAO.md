@@ -1,18 +1,20 @@
 # Dados de Demonstração — Plataforma Volta Express (Match v2)
 
 > **Registro histórico.** As datas dos anúncios venceram. Use [DEMONSTRACAO-V3.md](DEMONSTRACAO-V3.md).
+>
+> **Valores retirados.** Os documentos, telefones, e-mails e senhas das contas de demonstração saíram deste arquivo em 26/12/2026. Para demonstrar, crie contas novas no projeto de desenvolvimento.
 
 
 > Somente no projeto **dev**. Todos os nomes, documentos e telefones são **fictícios**.
-> E-mails: use o seu Gmail com "+" (ex.: `seu.email+veb-carlos@gmail.com`); com "Confirm email" desligado, nenhuma mensagem é enviada.
+> E-mails: use o seu Gmail com "+"; com "Confirm email" desligado, nenhuma mensagem é enviada.
 
 ## 1. Usuários (tela **Cadastro**)
 | # | Tipo de usuário | Nome | E-mail | CPF/CNPJ (fictício) | WhatsApp (fictício) | Senha |
 |---|---|---|---|---|---|---|
-| U1 | Caminhoneiro | Carlos Andrade | pedep79925@caps7.com | 020.851.608-59 | 1832462553 | 79925@caps7 |
-| U2 | Caminhoneiro | Marta Ribeiro | seu.email+veb-marta@gmail.com | 222.222.222-22 | 5532990000002 | Teste@123 |
-| U3 | Empresa | Laticínios Serra Verde (fictícia) | seu.email+veb-serraverde@gmail.com | 11.111.111/0001-11 | 5532990000003 | Teste@123 |
-| U4 | Empresa | Distribuidora Rota Sul (fictícia) | seu.email+veb-rotasul@gmail.com | 22.222.222/0001-22 | 5532990000004 | Teste@123 |
+| U1 | Caminhoneiro | Carlos Andrade | (retirado) | (retirado) | (retirado) | (retirada) |
+| U2 | Caminhoneiro | Marta Ribeiro | (retirado) | (retirado) | 5532990000002 | (retirada) |
+| U3 | Empresa | Laticínios Serra Verde (fictícia) | (retirado) | 11.111.111/0001-11 | 5532990000003 | (retirada) |
+| U4 | Empresa | Distribuidora Rota Sul (fictícia) | (retirado) | 22.222.222/0001-22 | 5532990000004 | (retirada) |
 
 Para testar o WhatsApp de verdade, use o seu celular em um dos usuários.
 
@@ -57,12 +59,3 @@ Os scores exatos podem variar alguns pontos pela data do dia (proximidade da col
 
 ## 5. Linha de base (antes do Match v2)
 Com o algoritmo antigo, os passos 2, 3 e 7 mostravam também anúncios no sentido contrário, e o passo 5 mostrava as bobinas de aço para um baú refrigerado. É a comparação para a diretoria.
-
-Criando :
-
-| U3 | Empresa | Laticínios Serra Verde (fictícia) |   
-gofifex843@hudzer.com
-82.086.404/0001-04
-6638212311
-ex843@hudz
-
