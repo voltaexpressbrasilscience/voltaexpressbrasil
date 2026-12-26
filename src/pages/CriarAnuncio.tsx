@@ -22,6 +22,7 @@ import Footer from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { tiposVeiculo, tiposCarroceria, categoriasCarga, estados } from "@/lib/catalogos";
 import { criarAnuncioVeiculo, criarAnuncioCarga, carregarBaseVolta, hojeISO } from "@/lib/anuncio-service";
+import AvisoPiso from "@/components/AvisoPiso";
 import CidadeAutocomplete from "@/components/CidadeAutocomplete";
 import { calcularRota, type RotaCalculada } from "@/lib/rota-service";
 import { useValorReferenciaKm, formatarValorKm } from "@/lib/config-service";
@@ -438,8 +439,9 @@ const CriarAnuncioPage = () => {
                 )}
                 <div>
                   <Label htmlFor="valor">Valor (R$)</Label>
-                  <Input id="valor" type="number" min={0} inputMode="decimal" placeholder="8500" className="mt-1" value={valorSugerido} onChange={(e) => setValorSugerido(e.target.value)} />
+                  <Input id="valor" type="number" min={0} inputMode="decimal" placeholder="8500" className="mt-1" aria-describedby="aviso-piso" value={valorSugerido} onChange={(e) => setValorSugerido(e.target.value)} />
                 </div>
+                <AvisoPiso id="aviso-piso" valor={valorSugerido} piso={referencia.piso} eixos={referencia.eixos} />
               </CardContent>
             </Card>
 
