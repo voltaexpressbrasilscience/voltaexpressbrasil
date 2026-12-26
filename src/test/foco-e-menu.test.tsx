@@ -65,3 +65,13 @@ it("o menu cabe no celular deitado: rola por dentro", () => {
   const menu = screen.getAllByRole("button", { name: "Sair" })[1].closest("div")!;
   expect(menu).toHaveClass("max-h-[calc(100dvh-4rem)]", "overflow-y-auto");
 });
+
+it("menu aberto: o resto da tela fica inerte; fechado, volta, e o que já era inerte continua", () => {
+  const { container } = render(<MemoryRouter><Header /><main>Conteúdo</main><aside {...{ inert: "" }}>Já parado</aside></MemoryRouter>);
+  const inertes = () => [...container.children].filter((e) => e.hasAttribute("inert")).map((e) => e.tagName);
+  expect(inertes()).toEqual(["ASIDE"]);
+  fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+  expect(inertes()).toEqual(["MAIN", "ASIDE"]);
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(inertes()).toEqual(["ASIDE"]);
+});

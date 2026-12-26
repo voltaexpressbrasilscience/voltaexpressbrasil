@@ -25,10 +25,14 @@ const Header = () => {
   ];
 
   // Menu recolhido aberto: Esc fecha e devolve o foco ao botão; o Tab dá a volta entre o botão e o último item; tocar fora fecha.
+  // O resto da tela fica inerte: o leitor de tela também não chega ao que está atrás.
   const botaoMenu = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    const cabecalho = botaoMenu.current?.closest("header");
+    const fundo = [...(cabecalho?.parentElement?.children ?? [])].filter((e) => e !== cabecalho && !e.hasAttribute("inert"));
+    fundo.forEach((e) => e.setAttribute("inert", ""));
     const aoTeclar = (e: KeyboardEvent) => {
       const botao = botaoMenu.current;
       if (!botao || e.defaultPrevented) return;
@@ -49,9 +53,16 @@ const Header = () => {
     const aoTocar = (e: MouseEvent) => {
       if (!botaoMenu.current?.closest("header")?.contains(e.target as Node)) setMobileMenuOpen(false);
     };
+    // Se a tela alarga, o menu some: fecha, para o fundo não ficar parado.
+    const aoMudarDeTamanho = () => {
+      if (botaoMenu.current && !estaNaTela(botaoMenu.current)) setMobileMenuOpen(false);
+    };
+    window.addEventListener("resize", aoMudarDeTamanho);
     document.addEventListener("keydown", aoTeclar);
     document.addEventListener("click", aoTocar);
     return () => {
+      fundo.forEach((e) => e.removeAttribute("inert"));
+      window.removeEventListener("resize", aoMudarDeTamanho);
       document.removeEventListener("keydown", aoTeclar);
       document.removeEventListener("click", aoTocar);
     };

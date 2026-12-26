@@ -119,3 +119,20 @@ for (const width of [320, 375]) {
     expect(rolam).toEqual([]);
   });
 }
+
+test("menu do celular aberto: o fundo fica parado (inert) e volta ao fechar ou ao alargar a tela", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const botao = page.getByRole("button", { name: /^(Abrir|Fechar) menu$/ });
+  const parados = () => page.evaluate(() => ["main", "footer"].map((s) => !!document.querySelector(s).closest("[inert]")));
+  await botao.click();
+  expect(await parados()).toEqual([true, true]);
+  await page.keyboard.press("Escape");
+  expect(await parados()).toEqual([false, false]);
+  await botao.click();
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await expect.poll(parados).toEqual([false, false]);
+  await page.setViewportSize({ width: 375, height: 700 });
+  await expect(botao).toHaveAttribute("aria-expanded", "false");
+});
