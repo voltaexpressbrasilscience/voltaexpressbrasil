@@ -13,7 +13,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: process.env.CI ? 1 : 0, // a 2ª tentativa só separa o instável do quebrado
+  failOnFlakyTests: !!process.env.CI, // passar só na 2ª tentativa também reprova
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL: `http://localhost:${PORTA}`, trace: "retain-on-failure", launchOptions },
   projects: [
