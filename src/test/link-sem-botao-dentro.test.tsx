@@ -44,3 +44,10 @@ it("nenhuma tela põe <Button> ou <button> logo dentro de um link", () => {
   const achados = telas.flatMap((f) => [...readFileSync(join("src", f), "utf8").matchAll(/<(?:Link|NavLink|a)\b(?:=>|[^>])*>\s*<(?:Button|button)\b/g)].map((m) => `${f}: ${m[0].replace(/\s+/g, " ")}`));
   expect(achados).toEqual([]);
 });
+
+it("menu: o leitor de tela sabe qual é a página atual, no computador e no celular", () => {
+  const { container } = render(<MemoryRouter initialEntries={["/buscar"]}><Header /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+  const atuais = [...container.querySelectorAll("nav")].map((n) => [...n.querySelectorAll("[aria-current]")].map((e) => `${e.tagName} ${e.textContent} ${e.getAttribute("aria-current")}`));
+  expect(atuais).toEqual([["A Oportunidades page"], ["A Oportunidades page"]]);
+});

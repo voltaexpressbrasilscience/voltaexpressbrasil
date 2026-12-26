@@ -81,7 +81,7 @@ const Header = () => {
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Principal">
           {navItems.map((item) => (
             <Button asChild key={item.href} variant={isActive(item.href) ? "default" : "ghost"} size="sm" className="gap-2">
-              <Link to={item.href}>
+              <Link to={item.href} aria-current={isActive(item.href) ? "page" : undefined}>
                 <item.icon className="h-4 w-4" />
                 {item.label}
               </Link>
@@ -145,7 +145,7 @@ const Header = () => {
           <nav className="flex flex-col gap-2">
             {navItems.map((item) => (
               <Button asChild key={item.href} variant={isActive(item.href) ? "default" : "ghost"} className="w-full justify-start gap-2">
-                <Link to={item.href} onClick={() => setMobileMenuOpen(false)}>
+                <Link to={item.href} aria-current={isActive(item.href) ? "page" : undefined} onClick={() => setMobileMenuOpen(false)}>
                   <item.icon className="h-4 w-4" />
                   {item.label}
                 </Link>
