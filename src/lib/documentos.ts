@@ -41,7 +41,7 @@ const DDDS = new Set([
 
 /**
  * Celular com DDD: 11 dígitos, DDD válido e número começando por 9 (o link wa.me precisa disso).
- * Aceita o código do país na frente: +55 32 98836-7667.
+ * Aceita o código do país na frente: +55 32 98888-7777.
  */
 export function whatsappValido(valor: string): boolean {
   let d = soDigitos(valor);
@@ -62,7 +62,7 @@ export function whatsappParaGravar(valor: string): string {
 export function erroDocumentos({ cpf, cnpj, whatsapp }: { cpf?: string; cnpj?: string; whatsapp?: string }): string | null {
   if (cpf !== undefined && !cpfValido(cpf)) return "CPF inválido. Confira os 11 números.";
   if (cnpj !== undefined && soDigitos(cnpj) !== "" && !cnpjValido(cnpj)) return "CNPJ inválido. Confira os 14 números ou deixe em branco.";
-  if (whatsapp !== undefined && !whatsappValido(whatsapp)) return "WhatsApp inválido. Use DDD + número do celular, por exemplo (32) 98836-7667.";
+  if (whatsapp !== undefined && !whatsappValido(whatsapp)) return "WhatsApp inválido. Use DDD + número do celular, por exemplo (32) 98888-7777.";
   return null;
 }
 
