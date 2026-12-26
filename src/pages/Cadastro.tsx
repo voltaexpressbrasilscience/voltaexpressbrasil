@@ -115,7 +115,7 @@ const CadastroPage = () => {
           <CardHeader className="items-center pb-2 text-center">
             <img src={logo} alt="Volta Express Brasil" className="mb-4 h-14 w-auto" />
             <h1 className="text-2xl font-semibold leading-none tracking-tight">Criar conta</h1>
-            <p className="text-sm text-muted-foreground">Cadastro gratuito. Em 2 minutos você começa a anunciar.</p>
+            <p className="text-sm text-muted-foreground">Cadastro gratuito. Depois dele, você já pode anunciar.</p>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-5">
