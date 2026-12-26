@@ -14,6 +14,7 @@ import { NADA_GRAVADO } from "@/lib/erros";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { mensagemErro } from "@/lib/erros";
+import { apagarFotoAnterior, descartarFotoNova, gravacaoRecusada } from "@/lib/foto-anterior";
 import { nomePersona } from "@/lib/personas";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
 import { erroDocumentos, soDigitos, whatsappParaGravar } from "@/lib/documentos";
@@ -26,6 +27,9 @@ const cpfOculto = (doc: string) => {
 const PerfilPage = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  // C6: se o perfil não carregar, o formulário não aparece vazio (salvar apagaria os dados de verdade).
+  const [erroCarga, setErroCarga] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const [saving, setSaving] = useState(false);
   const [telefone, setTelefone] = useState("");
   const [nome, setNome] = useState("");
@@ -41,6 +45,7 @@ const PerfilPage = () => {
   const [aceiteTermosAgora, setAceiteTermosAgora] = useState(false);
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
   const [fotoVeiculoUrl, setFotoVeiculoUrl] = useState<string | null>(null);
+  const [veiculoNaoAbriu, setVeiculoNaoAbriu] = useState<string | null>(null); // link que falhou; um link novo tenta de novo
   const [uploadingFoto, setUploadingFoto] = useState(false);
   const [uploadingVeiculo, setUploadingVeiculo] = useState(false);
   const fotoInputRef = useRef<HTMLInputElement>(null);
@@ -56,8 +61,13 @@ const PerfilPage = () => {
         .single();
       if (error) {
         console.error(error);
+        setErroCarga(true);
+        setLoading(false);
         toast.error("Não foi possível carregar o perfil", { description: "Tente de novo em instantes." });
-      } else if (data) {
+        return;
+      }
+      setErroCarga(false);
+      if (data) {
         setNome(data.nome);
         setTelefone(data.telefone ?? "");
         setTipoUsuario(data.tipo_usuario);
@@ -75,7 +85,7 @@ const PerfilPage = () => {
       }
       setLoading(false);
     })();
-  }, [user]);
+  }, [user, tentativa]);
 
   const handleSave = async () => {
     if (!user) return;
@@ -145,17 +155,21 @@ const PerfilPage = () => {
       .getPublicUrl(path);
 
     const column = type === "perfil" ? "foto_url" : "foto_veiculo_url";
-    const { error: dbErr } = await supabase
+    // O select confirma que a linha foi mesmo gravada: sem ele, "nenhuma linha alterada" também volta sem erro.
+    const { data: gravado, error: dbErr } = await supabase
       .from("vt_usuario")
       .update({ [column]: urlData.publicUrl })
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .select("user_id");
 
-    if (dbErr) {
+    if (dbErr || !gravado?.length) {
       toast.error("Não foi possível salvar a foto", { description: "Tente de novo em instantes." });
+      if (gravacaoRecusada(dbErr)) void descartarFotoNova(path);
     } else {
       if (type === "perfil") setFotoUrl(urlData.publicUrl);
       else setFotoVeiculoUrl(urlData.publicUrl);
       toast.success("Foto atualizada!");
+      void apagarFotoAnterior(type === "perfil" ? fotoUrl : fotoVeiculoUrl, urlData.publicUrl, user.id, type);
     }
     setter(false);
   };
@@ -166,6 +180,32 @@ const PerfilPage = () => {
         <Header />
         <main className="flex flex-1 items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (erroCarga) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex flex-1 items-center justify-center bg-muted/30 py-8">
+          <div role="alert" className="container max-w-md space-y-4 rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-center">
+            <p className="text-foreground">
+              <strong>Não foi possível carregar o seu perfil.</strong> Seus dados não foram alterados. Tente de novo em instantes.
+            </p>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => {
+                setLoading(true);
+                setTentativa((n) => n + 1);
+              }}
+            >
+              Tentar de novo
+            </Button>
+          </div>
         </main>
         <Footer />
       </div>
@@ -230,15 +270,16 @@ const PerfilPage = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {fotoVeiculoUrl ? (
+                {fotoVeiculoUrl && fotoVeiculoUrl !== veiculoNaoAbriu ? (
                   <img
                     src={fotoVeiculoUrl}
                     alt="Veículo"
+                    onError={() => setVeiculoNaoAbriu(fotoVeiculoUrl)}
                     className="mb-4 h-48 w-full rounded-lg object-cover"
                   />
                 ) : (
                   <div className="mb-4 flex h-48 items-center justify-center rounded-lg border border-dashed border-border bg-muted/50">
-                    <p className="text-sm text-muted-foreground">Nenhuma foto do veículo</p>
+                    <p className="text-sm text-muted-foreground">{fotoVeiculoUrl ? "A foto não abriu. Recarregue a página ou envie de novo." : "Nenhuma foto do veículo"}</p>
                   </div>
                 )}
                 <input

@@ -193,6 +193,10 @@ async function hidratar(anuncios: LinhaAnuncio[]): Promise<AnuncioCompleto[]> {
     userIds.length > 0 ? supabase.rpc("vt_anunciantes", { ids: userIds }) : { data: [], error: null },
   ]);
 
+  // Sem cidade, veículo ou anunciante o card fica vazio e engana: qualquer falha aqui vira erro da busca (P-06).
+  const falha = [locRes, veiRes, carRes, merRes, usrRes].find((r) => r.error)?.error;
+  if (falha) throw falha;
+
   const locs = new Map((locRes.data ?? []).map((l) => [l.id, l]));
   const veis = new Map((veiRes.data ?? []).map((v) => [v.id, v]));
   const carrs = new Map((carRes.data ?? []).map((c) => [c.veiculo_id, c]));

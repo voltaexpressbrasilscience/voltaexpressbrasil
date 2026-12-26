@@ -24,9 +24,10 @@ import { tiposVeiculo, tiposCarroceria, categoriasCarga, estados } from "@/lib/c
 import { criarAnuncioVeiculo, criarAnuncioCarga, carregarBaseVolta, hojeISO } from "@/lib/anuncio-service";
 import CidadeAutocomplete from "@/components/CidadeAutocomplete";
 import { calcularRota, type RotaCalculada } from "@/lib/rota-service";
-import { useValorReferenciaKm, formatarValorKm, valorDeReferencia } from "@/lib/config-service";
+import { useValorReferenciaKm, formatarValorKm } from "@/lib/config-service";
 import { formatarReais } from "@/lib/formatos";
 import { mensagemErro } from "@/lib/erros";
+import { referenciaComPiso } from "@/lib/frete/referencia";
 
 /* Converte o texto do campo numérico em número ou undefined. */
 const numero = (v: string) => (v ? Number(v) : undefined);
@@ -64,7 +65,16 @@ const CriarAnuncioPage = () => {
   const [valorSugerido, setValorSugerido] = useState("");
   const [rota, setRota] = useState<RotaCalculada | null>(null);
   const valorKm = useValorReferenciaKm(tipoAnuncio === "V" ? tipoVeiculo : null);
-  const valorReferencia = rota?.distanciaKm ? valorDeReferencia(rota.distanciaKm, valorKm) : 0;
+  // A referência nunca fica abaixo do piso mínimo da ANTT (P49).
+  const referencia = referenciaComPiso({
+    tipoAnuncio,
+    km: rota?.distanciaKm,
+    valorKm,
+    dataISO: hojeISO(),
+    tipoVeiculo,
+    categoria: categoriaCarga,
+  });
+  const valorReferencia = referencia.valor;
   const [calculatingRoute, setCalculatingRoute] = useState(false);
 
   useEffect(() => {
@@ -416,7 +426,11 @@ const CriarAnuncioPage = () => {
                 </div>
                 {valorReferencia > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
-                    <span className="text-sm text-muted-foreground">Referência da plataforma ({formatarValorKm(valorKm)})</span>
+                    <span className="text-sm text-muted-foreground">
+                      {referencia.subiuParaPiso
+                        ? `Piso mínimo da ANTT para esta viagem (${formatarReais(referencia.piso ?? 0)})`
+                        : `Referência da plataforma (${formatarValorKm(valorKm)})`}
+                    </span>
                     <Button type="button" variant="link" className="h-auto p-0 font-mono text-lg font-bold text-primary" onClick={() => setValorSugerido(String(valorReferencia))}>
                       Usar {formatarReais(valorReferencia)}
                     </Button>

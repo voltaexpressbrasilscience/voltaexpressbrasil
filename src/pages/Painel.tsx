@@ -66,6 +66,8 @@ const PainelPage = () => {
   const [painel, setPainel] = useState<PainelUsuario | null>(null);
   const [anuncios, setAnuncios] = useState<AnuncioCompleto[]>([]);
   const [carregando, setCarregando] = useState(true);
+  // C6: se o carregamento falhar, a tela diz isso (não "você ainda não publicou") e oferece tentar de novo.
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
   const [alterando, setAlterando] = useState<string | null>(null);
   const [encerrando, setEncerrando] = useState<AnuncioCompleto | null>(null);
 
@@ -75,7 +77,9 @@ const PainelPage = () => {
       const [p, lista] = await Promise.all([carregarPainel(), buscarMeusAnuncios(user.id)]);
       setPainel(p);
       setAnuncios(lista);
+      setErroCarga(null);
     } catch (err) {
+      setErroCarga(mensagemErro(err));
       toast.error("Não foi possível carregar o painel", { description: mensagemErro(err) });
     } finally {
       setCarregando(false);
@@ -133,6 +137,25 @@ const PainelPage = () => {
             </Button>
           </div>
 
+          {erroCarga && (
+            <div role="alert" className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-foreground">
+                <strong>Não foi possível carregar o painel.</strong> {erroCarga}
+              </p>
+              <Button
+                variant="outline"
+                className="min-h-11 shrink-0"
+                onClick={() => {
+                  setCarregando(true);
+                  carregar();
+                }}
+              >
+                Tentar de novo
+              </Button>
+            </div>
+          )}
+
+          {!erroCarga && (
           <section aria-label="Indicadores" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {carregando || !painel ? (
               [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28 w-full rounded-lg" />)
@@ -146,7 +169,9 @@ const PainelPage = () => {
               </>
             )}
           </section>
+          )}
 
+          {!erroCarga && (
           <section aria-label="Meus anúncios" className="space-y-4">
             <h2 className="text-xl font-bold text-foreground">Meus anúncios</h2>
             {carregando ? (
@@ -225,6 +250,7 @@ const PainelPage = () => {
               </ul>
             )}
           </section>
+          )}
         </div>
       </main>
 
