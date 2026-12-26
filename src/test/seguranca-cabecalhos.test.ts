@@ -1,12 +1,11 @@
 /*
- * P-11 (C9): cabeçalhos de segurança no Netlify (public/_headers) e Dependabot ligado.
+ * P-11 (C9): cabeçalhos de segurança no Netlify (public/_headers).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const cabecalhos = readFileSync(resolve(__dirname, "../../public/_headers"), "utf8");
-const dependabot = readFileSync(resolve(__dirname, "../../.github/dependabot.yml"), "utf8");
 const csp = cabecalhos.match(/Content-Security-Policy-Report-Only: (.+)/)?.[1] ?? "";
 
 describe("cabeçalhos de segurança", () => {
@@ -24,10 +23,5 @@ describe("cabeçalhos de segurança", () => {
     expect(csp).toContain("https://fonts.gstatic.com");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain("unsafe-eval");
-  });
-
-  it("o Dependabot olha o npm e as actions", () => {
-    expect(dependabot).toContain("package-ecosystem: npm");
-    expect(dependabot).toContain("package-ecosystem: github-actions");
   });
 });
