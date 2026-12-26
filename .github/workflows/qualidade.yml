@@ -15,7 +15,7 @@ concurrency:
 jobs:
   qualidade:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,7 +26,7 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Tipos
-        run: npx tsc --noEmit -p tsconfig.app.json
+        run: npx --no-install tsc --noEmit -p tsconfig.app.json
       - name: Testes
         run: npm test
       - name: Build
@@ -37,3 +37,14 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: chave-falsa-de-build
       - name: Teto do pacote inicial
         run: npm run check:pacote
+      - name: Instalar o Chromium do Playwright
+        run: npm run e2e:instalar
+      - name: Testes no navegador (banco simulado, sem rede externa)
+        run: npm run e2e
+      - name: Relatório dos testes de navegador
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright
+          path: playwright-report/
+          retention-days: 14
