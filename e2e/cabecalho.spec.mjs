@@ -34,3 +34,26 @@ for (const [quem, telas] of Object.entries(TELAS)) {
     });
   }
 }
+
+for (const quem of ["sem login", "com login"]) {
+  test(`cabeçalho ${quem}: com a página rolada, o Tab dentro dele não move a página`, async ({ context, page }) => {
+    await simular(context, novoEstado());
+    if (quem === "com login") await entrar(page);
+    await page.goto("/");
+    // A tela é carregada depois do cabeçalho e, ao abrir, vai ao topo: insiste até a rolagem ficar.
+    await expect.poll(() => page.evaluate(() => { const y = scrollY; window.scrollTo({ top: 1200, behavior: "instant" }); return y; })).toBeGreaterThan(500);
+    const menu = page.getByRole("button", { name: "Abrir menu" });
+    if (await menu.isVisible()) await menu.click();
+    else await page.locator("header.sticky a:visible").first().focus({ preventScroll: true });
+    const antes = await page.evaluate(() => scrollY);
+    const paradas = [];
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press("Tab");
+      const p = await page.evaluate(() => (document.activeElement.closest("header.sticky") ? { y: scrollY, nome: document.activeElement.textContent.trim() } : null));
+      if (!p) break;
+      paradas.push(p);
+    }
+    expect(paradas.length).toBeGreaterThan(1);
+    expect(paradas.filter((p) => p.y !== antes)).toEqual([]);
+  });
+}
