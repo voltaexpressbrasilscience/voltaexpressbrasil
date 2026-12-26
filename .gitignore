@@ -63,3 +63,7 @@ desktop.ini
 # --- [ SUPABASE / BACKEND ] ---
 supabase/.temp/
 supabase/functions/.env
+
+# --- [ TESTES DE NAVEGADOR (PLAYWRIGHT) ] ---
+test-results/
+playwright-report/
