@@ -53,7 +53,7 @@ it("Esc fecha o menu recolhido e devolve o foco ao botão; fechado, não rouba o
   fireEvent.keyDown(document.body, { key: "Escape" });
   expect(document.body).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-  const perfil = screen.getAllByRole("button", { name: "Perfil" })[1];
+  const perfil = screen.getAllByRole("link", { name: "Perfil" })[1];
   perfil.focus();
   fireEvent.keyDown(perfil, { key: "a" });
   expect(screen.getByRole("button", { name: "Fechar menu" })).toBeInTheDocument();
@@ -67,7 +67,7 @@ it("Esc fecha o menu recolhido e devolve o foco ao botão; fechado, não rouba o
 it("Esc já tratado por algo dentro do menu não fecha o menu", () => {
   render(<MemoryRouter><Header /></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-  const perfil = screen.getAllByRole("button", { name: "Perfil" })[1];
+  const perfil = screen.getAllByRole("link", { name: "Perfil" })[1];
   perfil.addEventListener("keydown", (e) => e.preventDefault());
   fireEvent.keyDown(perfil, { key: "Escape" });
   expect(screen.getByRole("button", { name: "Fechar menu" })).toBeInTheDocument();

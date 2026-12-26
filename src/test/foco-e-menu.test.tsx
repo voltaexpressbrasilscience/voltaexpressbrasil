@@ -42,7 +42,7 @@ it("menu aberto: do último item o Tab volta ao botão, e o Shift+Tab do botão 
 
 it("menu aberto: no meio da lista o Tab segue normal, e o foco que escapou volta ao botão", () => {
   const botao = abrir();
-  const perfil = screen.getAllByRole("button", { name: "Perfil" })[1];
+  const perfil = screen.getAllByRole("link", { name: "Perfil" })[1];
   perfil.focus();
   expect(tab(perfil)).toBe(false);
   const fora = screen.getByRole("button", { name: "Fora" });

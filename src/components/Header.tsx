@@ -69,16 +69,12 @@ const Header = () => {
         {/* Menu aberto só a partir de 1024 px: com login, os botões não cabem num tablet em pé e a página rolava para o lado. */}
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Principal">
           {navItems.map((item) => (
-            <Link key={item.href} to={item.href}>
-              <Button
-                variant={isActive(item.href) ? "default" : "ghost"}
-                size="sm"
-                className="gap-2"
-              >
+            <Button asChild key={item.href} variant={isActive(item.href) ? "default" : "ghost"} size="sm" className="gap-2">
+              <Link to={item.href}>
                 <item.icon className="h-4 w-4" />
                 {item.label}
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           ))}
         </nav>
 
@@ -86,24 +82,24 @@ const Header = () => {
           <div className="hidden items-center gap-2 lg:flex">
             {user ? (
               <>
-                <Link to="/perfil">
-                  <Button variant="ghost" size="sm" className="gap-2">
+                <Button asChild variant="ghost" size="sm" className="gap-2">
+                  <Link to="/perfil">
                     <UserCircle className="h-4 w-4" />
                     Perfil
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
                 <Button variant="ghost" size="sm" className="gap-2" onClick={signOut}>
                   <LogOut className="h-4 w-4" />
                   Sair
                 </Button>
               </>
             ) : (
-              <Link to="/login">
-                <Button variant="ghost" size="sm" className="gap-2">
+              <Button asChild variant="ghost" size="sm" className="gap-2">
+                <Link to="/login">
                   <LogIn className="h-4 w-4" />
                   Entrar
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             )}
           </div>
 
@@ -137,25 +133,22 @@ const Header = () => {
         <div ref={menu} className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-card p-4 lg:hidden">
           <nav className="flex flex-col gap-2">
             {navItems.map((item) => (
-              <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
-                <Button
-                  variant={isActive(item.href) ? "default" : "ghost"}
-                  className="w-full justify-start gap-2"
-                >
+              <Button asChild key={item.href} variant={isActive(item.href) ? "default" : "ghost"} className="w-full justify-start gap-2">
+                <Link to={item.href} onClick={() => setMobileMenuOpen(false)}>
                   <item.icon className="h-4 w-4" />
                   {item.label}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             ))}
             <div className="my-2 border-t border-border" />
             {user ? (
               <>
-                <Link to="/perfil" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="ghost" className="w-full justify-start gap-2">
+                <Button asChild variant="ghost" className="w-full justify-start gap-2">
+                  <Link to="/perfil" onClick={() => setMobileMenuOpen(false)}>
                     <UserCircle className="h-4 w-4" />
                     Perfil
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
                 <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => { signOut(); setMobileMenuOpen(false); }}>
                   <LogOut className="h-4 w-4" />
                   Sair
@@ -163,19 +156,19 @@ const Header = () => {
               </>
             ) : (
               <>
-                <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="ghost" className="w-full justify-start gap-2">
+                <Button asChild variant="ghost" className="w-full justify-start gap-2">
+                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
                     <LogIn className="h-4 w-4" />
                     Entrar
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
                 {/* A partir do tablet em pé, o "Criar conta" já está ao lado do botão do menu. */}
-                <Link to="/cadastro" className="md:hidden" onClick={() => setMobileMenuOpen(false)}>
-                  <Button className="w-full justify-start gap-2 bg-accent text-accent-foreground hover:bg-accent-hover">
+                <Button asChild className="w-full justify-start gap-2 bg-accent text-accent-foreground hover:bg-accent-hover md:hidden">
+                  <Link to="/cadastro" onClick={() => setMobileMenuOpen(false)}>
                     <User className="h-4 w-4" />
                     Criar conta
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </>
             )}
           </nav>

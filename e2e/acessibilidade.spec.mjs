@@ -24,6 +24,10 @@ for (const rota of [...PUBLICAS, ...COM_LOGIN]) {
   test(`axe em ${rota}`, async ({ page }) => {
     await abrir(page, rota);
     await semViolacoes(page);
+    // O axe não acusa <button> dentro de <a>: cada item tem de ser uma parada só do Tab.
+    const menu = page.getByRole("button", { name: "Abrir menu" });
+    if (await menu.isVisible()) await menu.click();
+    expect(await page.locator("a a, a button, button a, button button, a [tabindex], button [tabindex]").allTextContents()).toEqual([]);
   });
 
   test(`Shift+Tab: o cabeçalho não cobre o item em foco em ${rota}`, async ({ page }) => {
@@ -80,7 +84,7 @@ for (const conta of [false, true]) {
     }
     await botao.focus();
     await page.keyboard.press("Shift+Tab");
-    await expect(page.getByRole("banner").getByRole("button", { name: conta ? "Sair" : "Criar conta" })).toBeFocused();
+    await expect(page.getByRole("banner").getByRole(conta ? "button" : "link", { name: conta ? "Sair" : "Criar conta" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(botao).toHaveAttribute("aria-expanded", "false");
     await expect(botao).toBeFocused();

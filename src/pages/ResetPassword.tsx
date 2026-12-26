@@ -106,9 +106,9 @@ const ResetPassword = () => {
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>Link vencido ou inválido. {textoDoErro(erroLink)} Peça um novo link para criar a senha.</span>
                 </p>
-                <Link to="/esqueci-senha" className="block">
-                  <Button className="w-full bg-accent text-accent-foreground hover:bg-accent-hover">Pedir novo link</Button>
-                </Link>
+                <Button asChild className="w-full bg-accent text-accent-foreground hover:bg-accent-hover">
+                  <Link to="/esqueci-senha">Pedir novo link</Link>
+                </Button>
               </div>
             )}
             {estado === "pronto" && (
