@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
+import { NADA_GRAVADO } from "@/lib/erros";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { mensagemErro } from "@/lib/erros";
@@ -105,13 +106,15 @@ const PerfilPage = () => {
       alteracoes.aceite_termos_em = new Date().toISOString();
       alteracoes.versao_termos = VERSAO_TERMOS;
     }
-    const { error } = await supabase
+    // O select confirma que a linha foi mesmo gravada: sem ele, "nenhuma linha alterada" também volta sem erro.
+    const { data: gravado, error } = await supabase
       .from("vt_usuario")
       .update(alteracoes)
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .select("user_id");
     setSaving(false);
-    if (error) {
-      toast.error("Não foi possível salvar", { description: mensagemErro(error) });
+    if (error || !gravado?.length) {
+      toast.error("Não foi possível salvar", { description: error ? mensagemErro(error) : NADA_GRAVADO });
     } else {
       toast.success("Perfil atualizado!");
       if (precisaCpf) setDocumento(soDigitos(cpfNovo));

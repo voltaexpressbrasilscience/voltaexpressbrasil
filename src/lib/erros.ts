@@ -33,6 +33,9 @@ const TRADUCOES: Array<[RegExp, string]> = [
   [/invalid input syntax|violates check constraint|value too long/i, "Algum campo está com formato inválido. Revise os dados e tente de novo."],
 ];
 
+/** O banco respondeu sem erro, mas não alterou nenhuma linha (por exemplo, a sessão venceu). */
+export const NADA_GRAVADO = "Nada foi alterado. Saia, entre de novo e tente outra vez.";
+
 /** Mensagem pronta para o usuário. `padrao` é usado quando o erro não é reconhecido. */
 export function mensagemErro(err: unknown, padrao = "Algo deu errado. Tente de novo em instantes."): string {
   const texto = textoDoErro(err).trim();

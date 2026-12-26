@@ -4,6 +4,7 @@
  * O telefone do anunciante só é liberado por vt_registrar_interesse, que registra o contato (P1/M2).
  */
 import { supabase } from "@/integrations/supabase/client";
+import { NADA_GRAVADO } from "@/lib/erros";
 import type { RotaCalculada } from "@/lib/rota-service";
 
 export interface AnuncioCompleto {
@@ -323,8 +324,10 @@ export async function carregarBaseVolta(anuncioId: string): Promise<BaseVolta | 
 
 /* Pausa, reativa ou encerra um anúncio do próprio usuário. */
 export async function alterarStatusAnuncio(anuncioId: string, status: StatusAnuncio): Promise<void> {
-  const { error } = await supabase.from("vt_anuncio").update({ status }).eq("id", anuncioId);
+  // Sem o select, "nenhuma linha alterada" também volta sem erro, e a tela diria que deu certo.
+  const { data, error } = await supabase.from("vt_anuncio").update({ status }).eq("id", anuncioId).select("id");
   if (error) throw error;
+  if (!data?.length) throw new Error(NADA_GRAVADO);
 }
 
 /*
