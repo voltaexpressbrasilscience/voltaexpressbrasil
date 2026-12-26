@@ -51,8 +51,8 @@ describe("cabeçalho", () => {
 
   it("marca a página atual no menu", () => {
     abrir("/buscar");
-    const atual = within(menuPrincipal()).getByRole("button", { name: /Oportunidades/ });
-    const outra = within(menuPrincipal()).getByRole("button", { name: /Início/ });
+    const atual = within(menuPrincipal()).getByRole("link", { name: /Oportunidades/ });
+    const outra = within(menuPrincipal()).getByRole("link", { name: /Início/ });
     expect(atual.className).not.toBe(outra.className);
   });
 
