@@ -16,7 +16,7 @@ const { estado, sessao, banco } = vi.hoisted(() => {
   consulta.maybeSingle = async () => ({ data: null, error: null });
   consulta.then = (ok: (v: unknown) => unknown) => ok({ data: null, error: null });
   return {
-    estado: { rota: true, tipo: "Truck", enviados: [] as Record<string, unknown>[] },
+    estado: { rota: true, tipo: "Truck", valorKm: 6.5, enviados: [] as Record<string, unknown>[] },
     sessao: { user: { id: "u1" }, signOut: () => {} },
     banco: { from: () => consulta },
   };
@@ -33,6 +33,10 @@ vi.mock("@/lib/anuncio-service", async (original) => ({
     estado.enviados.push(dados);
     return "v-novo";
   },
+}));
+vi.mock("@/lib/config-service", async (original) => ({
+  ...(await original<typeof import("@/lib/config-service")>()),
+  useValorReferenciaKm: () => estado.valorKm,
 }));
 vi.mock("@/lib/rota-service", () => ({
   calcularRota: async () =>
@@ -127,6 +131,7 @@ describe("Publicar anúncio abaixo do piso", () => {
   beforeEach(() => {
     estado.rota = true;
     estado.tipo = "Truck";
+    estado.valorKm = 6.5;
     estado.enviados = [];
   });
   const abrir = () => render(<MemoryRouter initialEntries={["/criar-anuncio?volta=ida-1"]}><CriarAnuncio /></MemoryRouter>);
@@ -152,7 +157,7 @@ describe("Publicar anúncio abaixo do piso", () => {
   it.each(["Carreta", "Carreta estendida"])("%s: entre os pisos de 5 e de 6 eixos, avisa dos dois; ao escolher os eixos, usa só o dele", async (tipo) => {
     estado.tipo = tipo;
     abrir();
-    const usar5 = await screen.findByRole("button", { name: /^5 eixos: usar R\$\s3\.940,00$/ }, { timeout: 4000 });
+    const usar5 = await screen.findByRole("button", { name: /^5 eixos · R\$\s3\.940,00$/ }, { timeout: 4000 });
     const valor = screen.getByLabelText("Valor (R$)");
     fireEvent.change(valor, { target: { value: "4000" } });
     const aviso = await screen.findByText(TEXTO, {}, { timeout: 3000 });
@@ -160,14 +165,24 @@ describe("Publicar anúncio abaixo do piso", () => {
 
     fireEvent.click(usar5); // a sugestão da tela não pode ser contrariada pelo aviso da tela
     expect(valor).toHaveValue(3940);
+    expect(usar5).toHaveAttribute("aria-pressed", "true");
     await new Promise((r) => setTimeout(r, PAUSA_MS + 200));
     expect(screen.queryByText(TEXTO)).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /^6 eixos: usar R\$\s4\.290,00$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^6 eixos · R\$\s4\.290,00$/ }));
     expect(valor).toHaveValue(4290);
+    expect(usar5).toHaveAttribute("aria-pressed", "false");
     fireEvent.change(valor, { target: { value: "4000" } });
     expect(await screen.findByText(TEXTO, {}, { timeout: 3000 })).toHaveTextContent("caminhão de 6 eixos");
   }, 15000);
+
+  it("carreta com a referência acima dos dois pisos: um valor só, sem perguntar os eixos", async () => {
+    estado.tipo = "Carreta";
+    estado.valorKm = 10;
+    abrir();
+    expect(await screen.findByRole("button", { name: /^Usar R\$\s4\.800,00$/ }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByText(/Quantos eixos/)).toBeNull();
+  });
 
   it("sem rota calculada, não opina", async () => {
     estado.rota = false;

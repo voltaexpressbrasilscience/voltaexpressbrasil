@@ -428,12 +428,12 @@ const CriarAnuncioPage = () => {
                 {valorReferencia > 0 && variaComEixos && (
                   <div role="group" aria-labelledby="valor-por-eixos" className="rounded-lg border border-primary/30 bg-primary/5 p-4">
                     <p id="valor-por-eixos" className="text-sm text-muted-foreground">
-                      Valor de referência para esta viagem. Quantos eixos tem o caminhão, contando os suspensos?
+                      Quantos eixos tem o caminhão, contando os suspensos? Escolha para usar o valor de referência.
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {porEixos.map(({ eixos, valor }) => (
-                        <Button key={eixos} type="button" variant="link" className="h-auto min-h-6 whitespace-normal p-0 text-left font-mono text-lg font-bold text-primary" onClick={() => { setEixosEscolhidos({ tipo: tipoVeiculo, eixos }); setValorSugerido(String(valor)); }}>
-                          {eixos} eixos: usar {formatarReais(valor)}
+                        <Button key={eixos} type="button" variant="outline" aria-pressed={eixosEscolhidos?.tipo === tipoVeiculo && eixosEscolhidos.eixos === eixos} className="min-h-11 px-2 border-primary font-semibold text-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => { setEixosEscolhidos({ tipo: tipoVeiculo, eixos }); setValorSugerido(String(valor)); }}>
+                          {eixos} eixos · {formatarReais(valor)}
                         </Button>
                       ))}
                     </div>
