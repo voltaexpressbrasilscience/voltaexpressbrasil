@@ -28,7 +28,7 @@ import { calcularRota, type RotaCalculada } from "@/lib/rota-service";
 import { useValorReferenciaKm, formatarValorKm } from "@/lib/config-service";
 import { formatarReais } from "@/lib/formatos";
 import { mensagemErro } from "@/lib/erros";
-import { referenciaComPiso } from "@/lib/frete/referencia";
+import { pisosPossiveis, referenciaComPiso } from "@/lib/frete/referencia";
 
 /* Converte o texto do campo numérico em número ou undefined. */
 const numero = (v: string) => (v ? Number(v) : undefined);
@@ -67,14 +67,11 @@ const CriarAnuncioPage = () => {
   const [rota, setRota] = useState<RotaCalculada | null>(null);
   const valorKm = useValorReferenciaKm(tipoAnuncio === "V" ? tipoVeiculo : null);
   // A referência nunca fica abaixo do piso mínimo da ANTT (P49).
-  const referencia = referenciaComPiso({
-    tipoAnuncio,
-    km: rota?.distanciaKm,
-    valorKm,
-    dataISO: hojeISO(),
-    tipoVeiculo,
-    categoria: categoriaCarga,
-  });
+  const viagem = { tipoAnuncio, km: rota?.distanciaKm, valorKm, dataISO: hojeISO(), tipoVeiculo, categoria: categoriaCarga };
+  const referencia = referenciaComPiso(viagem);
+  const pisos = pisosPossiveis(viagem);
+  // Com mais de um piso possível, o quadro diz de quantos eixos é o dele.
+  const eixosDoPiso = pisos.length > 1 ? pisos.find((p) => p.valor === referencia.piso)?.eixos : undefined;
   const valorReferencia = referencia.valor;
   const [calculatingRoute, setCalculatingRoute] = useState(false);
 
@@ -429,7 +426,7 @@ const CriarAnuncioPage = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
                     <span className="text-sm text-muted-foreground">
                       {referencia.subiuParaPiso
-                        ? `Piso mínimo da ANTT para esta viagem (${formatarReais(referencia.piso ?? 0)})`
+                        ? `Piso mínimo da ANTT para esta viagem${eixosDoPiso ? ` com ${eixosDoPiso} eixos` : ""} (${formatarReais(referencia.piso ?? 0)})`
                         : `Referência da plataforma (${formatarValorKm(valorKm)})`}
                     </span>
                     <Button type="button" variant="link" className="h-auto p-0 font-mono text-lg font-bold text-primary" onClick={() => setValorSugerido(String(valorReferencia))}>
@@ -441,7 +438,7 @@ const CriarAnuncioPage = () => {
                   <Label htmlFor="valor">Valor (R$)</Label>
                   <Input id="valor" type="number" min={0} inputMode="decimal" placeholder="8500" className="mt-1" aria-describedby="aviso-piso" value={valorSugerido} onChange={(e) => setValorSugerido(e.target.value)} />
                 </div>
-                <AvisoPiso id="aviso-piso" valor={valorSugerido} piso={referencia.piso} eixos={referencia.eixos} />
+                <AvisoPiso id="aviso-piso" valor={valorSugerido} pisos={pisos} />
               </CardContent>
             </Card>
 

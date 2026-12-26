@@ -16,7 +16,7 @@ const { estado, sessao, banco } = vi.hoisted(() => {
   consulta.maybeSingle = async () => ({ data: null, error: null });
   consulta.then = (ok: (v: unknown) => unknown) => ok({ data: null, error: null });
   return {
-    estado: { rota: true, enviados: [] as Record<string, unknown>[] },
+    estado: { rota: true, tipo: "Truck", enviados: [] as Record<string, unknown>[] },
     sessao: { user: { id: "u1" }, signOut: () => {} },
     banco: { from: () => consulta },
   };
@@ -25,7 +25,7 @@ const { estado, sessao, banco } = vi.hoisted(() => {
 vi.mock("@/lib/anuncio-service", async (original) => ({
   ...(await original<typeof import("@/lib/anuncio-service")>()),
   carregarBaseVolta: async () => ({
-    placa: "ABC1D23", tipoVeiculo: "Truck", capacidadePeso: 14000, capacidadeVolume: 45, tipoCarroceria: "Baú", refrigerado: false,
+    placa: "ABC1D23", tipoVeiculo: estado.tipo, capacidadePeso: 14000, capacidadeVolume: 45, tipoCarroceria: "Baú", refrigerado: false,
     origemCidade: "São Paulo", origemEstado: "SP", destinoCidade: "Juiz de Fora", destinoEstado: "MG",
     dataInicio: "2027-01-10", dataFim: "2027-01-12",
   }),
@@ -55,7 +55,7 @@ describe("AvisoPiso", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
   const passar = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
-  const peca = (valor: string, eixos = 5) => <AvisoPiso id="a" valor={valor} piso={1000} eixos={eixos} />;
+  const peca = (valor: string, eixos = 5) => <AvisoPiso id="a" valor={valor} pisos={[{ eixos, valor: 1000 }]} />;
 
   it.each([
     ["abaixo do piso", "999.99", 1000, true],
@@ -66,7 +66,7 @@ describe("AvisoPiso", () => {
     ["negativo", "-5", 1000, false],
     ["sem piso calculado", "10", null, false],
   ])("%s", (_nome, valor, piso, avisa) => {
-    render(<AvisoPiso id="a" valor={valor} piso={piso} eixos={5} />);
+    render(<AvisoPiso id="a" valor={valor} pisos={piso == null ? [] : [{ eixos: 5, valor: piso }]} />);
     passar(PAUSA_MS);
     expect(Boolean(screen.queryByText(TEXTO))).toBe(avisa);
   });
@@ -81,6 +81,19 @@ describe("AvisoPiso", () => {
     render(peca("10", 6)); // carreta estendida: 6 ou 5
     passar(PAUSA_MS);
     expect(screen.getByRole("status")).toHaveTextContent("caminhão de 6 eixos; com outro número de eixos, o piso muda.");
+  });
+
+  it.each([
+    ["999", /para esta viagem: R\$\s1\.000,00 com 5 eixos e R\$\s1\.200,00 com 6\./],
+    ["1000", /^Com 6 eixos, este valor está abaixo .*Com 5 eixos, o piso é R\$\s1\.000,00\./],
+    ["1199.99", /^Com 6 eixos/],
+    ["1200", null],
+  ])("carreta de 5 ou 6 eixos, valor %s", (valor, texto) => {
+    render(<AvisoPiso id="a" valor={valor} pisos={[{ eixos: 5, valor: 1000 }, { eixos: 6, valor: 1200 }]} />);
+    passar(PAUSA_MS);
+    const regiao = screen.getByRole("status");
+    if (texto) expect(regiao).toHaveTextContent(texto);
+    else expect(regiao).toBeEmptyDOMElement();
   });
 
   it("não avisa no meio da digitação de um valor certo", () => {
@@ -113,6 +126,7 @@ describe("AvisoPiso", () => {
 describe("Publicar anúncio abaixo do piso", () => {
   beforeEach(() => {
     estado.rota = true;
+    estado.tipo = "Truck";
     estado.enviados = [];
   });
   const abrir = () => render(<MemoryRouter initialEntries={["/criar-anuncio?volta=ida-1"]}><CriarAnuncio /></MemoryRouter>);
@@ -132,6 +146,19 @@ describe("Publicar anúncio abaixo do piso", () => {
     fireEvent.change(valor, { target: { value: "100" } });
     fireEvent.submit(valor.closest("form")!);
     await waitFor(() => expect(estado.enviados[0]).toMatchObject({ valorSugerido: 100 }));
+  });
+
+  // 480 km, carga geral: 5 eixos R$ 3.935,19; 6 eixos R$ 4.288,59.
+  it.each([["Carreta", 5], ["Carreta estendida", 6]])("%s: entre os pisos de 5 e de 6 eixos, avisa dos dois", async (tipo, padrao) => {
+    estado.tipo = tipo;
+    abrir();
+    await screen.findByRole("button", { name: /^Usar/ }, { timeout: 4000 });
+    const valor = screen.getByLabelText("Valor (R$)");
+    fireEvent.change(valor, { target: { value: "4000" } });
+    const aviso = await screen.findByText(TEXTO, {}, { timeout: 3000 });
+    expect(aviso).toHaveTextContent(/^Com 6 eixos, este valor/);
+    expect(aviso).toHaveTextContent(/4\.288,59.*3\.935,19/);
+    expect(screen.getByText(new RegExp(`^Piso mínimo da ANTT para esta viagem com ${padrao} eixos`))).toBeInTheDocument();
   });
 
   it("sem rota calculada, não opina", async () => {
