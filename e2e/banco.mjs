@@ -60,4 +60,6 @@ export async function entrar(page) {
   await page.locator('input[type="password"]').fill(SENHA);
   await page.locator("form").getByRole("button", { name: /^entrar$/i }).click();
   await page.waitForURL(/\/$/);
+  // O endereço muda antes da tela: espera o login sair, para ninguém clicar no menu dele.
+  await page.locator('input[type="password"]').waitFor({ state: "detached" });
 }
