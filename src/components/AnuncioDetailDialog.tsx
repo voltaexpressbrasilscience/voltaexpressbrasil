@@ -104,7 +104,7 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
           <DialogDescription className="flex flex-wrap items-center gap-2 pt-2 text-sm text-foreground">
             <MapPin className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
             <span className="font-semibold">{anuncio.origem_cidade}/{anuncio.origem_estado.trim()}</span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="para" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" role="img" aria-label="para" />
             <MapPin className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span className="font-semibold">{anuncio.destino_cidade}/{anuncio.destino_estado.trim()}</span>
           </DialogDescription>

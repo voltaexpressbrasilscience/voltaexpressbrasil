@@ -4,6 +4,7 @@
  * Resultados ordenados pelo score (0–100), com o motivo de cada match e o mapa da rota pesquisada.
  * v3: cidade com sugestões do IBGE (M3), mapa com a faixa de busca e os resultados (M2), "perto de mim" (M5).
  */
+import SetaDoTrajeto from "@/components/SetaDoTrajeto";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -64,7 +65,7 @@ function pontosDoMapa(anuncios: AnuncioCompleto[]): PontoMapa[] {
   return anuncios.flatMap((a) => {
     const coleta = pontoDe(a.origem_lat, a.origem_lng);
     if (!coleta) return [];
-    const rotulo = `${a.descricao_mercadoria ?? a.tipo_veiculo ?? "Anúncio"} · ${a.origem_cidade} → ${a.destino_cidade}`;
+    const rotulo = `${a.descricao_mercadoria ?? a.tipo_veiculo ?? "Anúncio"} · ${a.origem_cidade} para ${a.destino_cidade}`;
     return [{ id: a.id, coleta, entrega: pontoDe(a.destino_lat, a.destino_lng), score: a.score, rotulo }];
   });
 }
@@ -433,7 +434,7 @@ const MatchingPage = () => {
                         ) : trajetoPesquisado ? (
                           <>
                             <Route className="h-4 w-4 text-accent" aria-hidden="true" />
-                            {trajetoPesquisado.origemCidade}/{trajetoPesquisado.origemEstado} → {trajetoPesquisado.destinoCidade}/{trajetoPesquisado.destinoEstado}
+                            {trajetoPesquisado.origemCidade}/{trajetoPesquisado.origemEstado} <SetaDoTrajeto /> {trajetoPesquisado.destinoCidade}/{trajetoPesquisado.destinoEstado}
                           </>
                         ) : null}
                       </span>

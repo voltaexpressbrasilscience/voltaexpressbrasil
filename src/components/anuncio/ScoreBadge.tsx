@@ -15,6 +15,7 @@ const ScoreBadge = ({ score, className }: { score: number; className?: string })
   const faixa = faixaScore(score);
   return (
     <span
+      role="img" // sem papel, o leitor de tela ignora o aria-label
       className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold", TONS[faixa.tom], className)}
       aria-label={`Compatibilidade ${score} de 100: ${faixa.rotulo}`}
     >

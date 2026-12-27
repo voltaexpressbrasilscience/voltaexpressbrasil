@@ -6,6 +6,7 @@
  *   - Pesquisa: formulários de set/2024, 42 respostas (16 embarcadores, 26 motoristas) — mesma base do Hub.
  *   - Pesos do match: docs/MATCH.md e vt_match_config (35/20/15/15/10/5).
  */
+import SetaDoTrajeto from "@/components/SetaDoTrajeto";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowLeft, Truck, Package, Check, X, ExternalLink, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +50,7 @@ const Trecho = ({
       {sentido === "ida" ? "Ida" : "Volta"}
     </p>
     <p className="mb-4 text-lg font-bold text-foreground">
-      {de} <span className="text-muted-foreground" aria-label="para">→</span> {para}
+      {de} <SetaDoTrajeto className="text-muted-foreground" /> {para}
     </p>
     {children}
   </div>

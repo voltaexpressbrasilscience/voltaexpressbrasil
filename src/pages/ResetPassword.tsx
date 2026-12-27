@@ -13,6 +13,14 @@ import { mensagemErro } from "@/lib/erros";
 import { comLimite } from "@/lib/limite-de-espera";
 import { erroNoLink, estadoInicial, textoDoErro, type EstadoRecuperacao } from "@/lib/recuperacao-senha";
 
+/* C8: o sinal é só para quem vê; a palavra diz o mesmo a quem ouve. */
+const Requisito = ({ ok, children }: { ok: boolean; children: string }) => (
+  <li className={ok ? "text-success-texto" : ""}>
+    <span aria-hidden="true">{ok ? "✓" : "○"}</span> {children}
+    <span className="sr-only">: {ok ? "atendido" : "falta"}</span>
+  </li>
+);
+
 const ResetPassword = () => {
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
@@ -143,11 +151,14 @@ const ResetPassword = () => {
             {estado === "pronto" && (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label>Nova Senha</Label>
+                <Label htmlFor="nova-senha">Nova Senha</Label>
                 <div className="relative mt-1">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
+                    id="nova-senha"
                     type="password"
+                    autoComplete="new-password"
+                    aria-describedby={password ? "requisitos-da-senha" : undefined}
                     placeholder="Mínimo 8 caracteres"
                     className="pl-10"
                     required
@@ -157,7 +168,7 @@ const ResetPassword = () => {
                   />
                 </div>
                 {password.length > 0 && (
-                  <div className="mt-2 space-y-1">
+                  <div id="requisitos-da-senha" className="mt-2 space-y-1">
                     <div className="flex items-center gap-2">
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                         <div
@@ -165,32 +176,26 @@ const ResetPassword = () => {
                           style={{ width: strength.width }}
                         />
                       </div>
-                      <span className="text-xs text-muted-foreground">{strength.label}</span>
+                      <span className="text-xs text-muted-foreground"><span className="sr-only">Força da senha: </span>{strength.label}</span>
                     </div>
                     <ul className="space-y-0.5 text-xs text-muted-foreground">
-                      <li className={password.length >= 8 ? "text-green-600" : ""}>
-                        {password.length >= 8 ? "✓" : "○"} Mínimo 8 caracteres
-                      </li>
-                      <li className={/[A-Z]/.test(password) ? "text-green-600" : ""}>
-                        {/[A-Z]/.test(password) ? "✓" : "○"} Letra maiúscula
-                      </li>
-                      <li className={/[0-9]/.test(password) ? "text-green-600" : ""}>
-                        {/[0-9]/.test(password) ? "✓" : "○"} Número
-                      </li>
-                      <li className={/[^A-Za-z0-9]/.test(password) ? "text-green-600" : ""}>
-                        {/[^A-Za-z0-9]/.test(password) ? "✓" : "○"} Caractere especial
-                      </li>
+                      <Requisito ok={password.length >= 8}>Mínimo 8 caracteres</Requisito>
+                      <Requisito ok={/[A-Z]/.test(password)}>Letra maiúscula</Requisito>
+                      <Requisito ok={/[0-9]/.test(password)}>Número</Requisito>
+                      <Requisito ok={/[^A-Za-z0-9]/.test(password)}>Caractere especial</Requisito>
                     </ul>
                   </div>
                 )}
               </div>
 
               <div>
-                <Label>Confirmar Nova Senha</Label>
+                <Label htmlFor="confirmar-senha">Confirmar Nova Senha</Label>
                 <div className="relative mt-1">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
+                    id="confirmar-senha"
                     type="password"
+                    autoComplete="new-password"
                     placeholder="Repita a nova senha"
                     className="pl-10"
                     required
@@ -198,14 +203,16 @@ const ResetPassword = () => {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                   />
                 </div>
+                <div aria-live="polite">
                 {confirmPassword.length > 0 && !passwordsMatch && (
                   <p className="mt-1 text-xs text-destructive">As senhas não coincidem</p>
                 )}
                 {confirmPassword.length > 0 && passwordsMatch && (
-                  <p className="mt-1 flex items-center gap-1 text-xs text-green-600">
-                    <CheckCircle className="h-3 w-3" /> Senhas coincidem
+                  <p className="mt-1 flex items-center gap-1 text-xs text-success-texto">
+                    <CheckCircle className="h-3 w-3" aria-hidden="true" /> Senhas coincidem
                   </p>
                 )}
+                </div>
               </div>
 
               <Button

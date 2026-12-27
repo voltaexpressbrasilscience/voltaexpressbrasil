@@ -66,7 +66,7 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
               <span className="sr-only">{isVeiculo ? "Veículo" : "Carga"} de </span>
               <MapPin className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
               <span className="font-semibold text-foreground">{origemLabel}</span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="para" />
+              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" role="img" aria-label="para" />
               <MapPin className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="font-semibold text-foreground">{destinoLabel}</span>
               <span className="sr-only">(abrir detalhes)</span>

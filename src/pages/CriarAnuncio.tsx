@@ -114,7 +114,7 @@ const CriarAnuncioPage = () => {
       setDataInicio(b.dataInicio);
       setDataFim(b.dataFim);
       toast.info("Volta preenchida", {
-        description: `${b.origemCidade}/${b.origemEstado} → ${b.destinoCidade}/${b.destinoEstado}. Confira as datas e o valor antes de publicar.`,
+        description: `${b.origemCidade}/${b.origemEstado} para ${b.destinoCidade}/${b.destinoEstado}. Confira as datas e o valor antes de publicar.`,
       });
     }).catch((err) => {
       // C6: sem isto, uma falha de rede deixava o formulário em branco sem dizer nada.

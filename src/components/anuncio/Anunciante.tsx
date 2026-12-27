@@ -13,7 +13,7 @@ const Anunciante = ({ nome, fotoUrl }: { nome: string; fotoUrl?: string | null }
       <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">{iniciais(nome)}</AvatarFallback>
     </Avatar>
     <span className="truncate text-sm font-medium text-foreground">{nome}</span>
-    {fotoUrl && <BadgeCheck className="h-4 w-4 shrink-0 text-success" aria-label="Perfil completo" />}
+    {fotoUrl && <BadgeCheck className="h-4 w-4 shrink-0 text-success" role="img" aria-label="Perfil completo" />}
   </div>
 );
 

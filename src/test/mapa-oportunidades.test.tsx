@@ -107,8 +107,8 @@ describe("mapa das oportunidades", () => {
     render(<Mapa anuncios={LISTA} />);
     const pontos = screen.getAllByRole("button");
     expect(pontos.map((b) => b.textContent)).toEqual([
-      "Caminhão: Juiz de Fora/MG → Curitiba/PR",
-      "Carga: Campinas/SP → Curitiba/PR",
+      "Caminhão: Juiz de Fora/MG para Curitiba/PR",
+      "Carga: Campinas/SP para Curitiba/PR",
     ]);
     expect(pontos[0].dataset.cor).not.toBe(pontos[1].dataset.cor);
     expect(screen.getByText("1 anúncio(s) sem coordenadas aparecem só na lista.")).toBeInTheDocument();

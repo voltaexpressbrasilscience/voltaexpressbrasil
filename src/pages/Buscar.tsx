@@ -161,9 +161,9 @@ const BuscarPage = () => {
                   </div>
                   {sorted.length === 0 ? (
                     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card py-16">
-                      <SearchIcon className="mb-4 h-12 w-12 text-muted-foreground/40" />
+                      <SearchIcon className="mb-4 h-12 w-12 text-muted-foreground/40" aria-hidden="true" />
                       <p className="text-lg font-medium text-muted-foreground">Nenhum anúncio encontrado</p>
-                      <p className="text-sm text-muted-foreground/60">Tente ajustar os filtros</p>
+                      <p className="text-sm text-muted-foreground">Tente ajustar os filtros</p>
                     </div>
                   ) : visao === "mapa" ? (
                     <LimiteDoMapa><Suspense fallback={<div className="h-[420px] w-full animate-pulse rounded-lg bg-muted" />}>

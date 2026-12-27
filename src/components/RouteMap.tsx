@@ -9,6 +9,7 @@
  * - M5: no "perto de mim", desenha o círculo da busca ao redor da posição.
  * Sem polyline (anúncio antigo), continua calculando a rota no navegador, como antes.
  */
+import SetaDoTrajeto from "@/components/SetaDoTrajeto";
 import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { GoogleMap, useJsApiLoader, DirectionsRenderer, Marker, Polyline, Circle } from "@react-google-maps/api";
 import { MapPin, Navigation, Loader2, ExternalLink } from "lucide-react";
@@ -65,7 +66,7 @@ const RouteMapSemChave = (props: RouteMapProps) => {
       <MapPin className="h-8 w-8 text-primary" aria-hidden="true" />
       {temTrajeto ? (
         <p className="text-sm font-semibold text-foreground">
-          {props.origemCidade}/{props.origemEstado.trim()} → {props.destinoCidade}/{props.destinoEstado.trim()}
+          {props.origemCidade}/{props.origemEstado.trim()} <SetaDoTrajeto /> {props.destinoCidade}/{props.destinoEstado.trim()}
         </p>
       ) : props.raioKm ? (
         <p className="text-sm font-semibold text-foreground">Cargas a até {props.raioKm} km de você</p>

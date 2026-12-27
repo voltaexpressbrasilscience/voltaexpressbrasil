@@ -136,3 +136,23 @@ test("menu do celular aberto: o fundo fica parado (inert) e volta ao fechar ou a
   await page.setViewportSize({ width: 375, height: 700 });
   await expect(botao).toHaveAttribute("aria-expanded", "false");
 });
+
+// Estes textos só aparecem depois de digitar ou de buscar; o axe da tela recém-aberta não os vê.
+test("axe na troca de senha com os requisitos à vista", async ({ page }) => {
+  await abrir(page, "/buscar");
+  await page.goto("/reset-password");
+  const [nova, repetir] = [page.getByLabel("Nova Senha", { exact: true }), page.getByLabel("Confirmar Nova Senha")];
+  for (const [senha, outra, aviso] of [["abcdefg1", "outra", "As senhas não coincidem"], ["Exemplo#2026", "Exemplo#2026", "Senhas coincidem"]]) {
+    await nova.fill(senha);
+    await repetir.fill(outra);
+    await expect(page.getByText(aviso)).toBeVisible();
+    await semViolacoes(page);
+  }
+});
+
+test("axe em Oportunidades sem nenhum anúncio", async ({ page, context }) => {
+  await simular(context, { ...novoEstado(), anuncios: [] });
+  await abrir(page, "/buscar");
+  await expect(page.getByText("Tente ajustar os filtros")).toBeVisible();
+  await semViolacoes(page);
+});

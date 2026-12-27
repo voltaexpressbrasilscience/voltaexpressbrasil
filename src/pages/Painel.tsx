@@ -198,7 +198,7 @@ const PainelPage = () => {
                             <div className="min-w-0 space-y-1">
                               <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
                                 {a.origem_cidade}/{a.origem_estado.trim()}
-                                <ArrowRight className="h-4 w-4 text-muted-foreground" aria-label="para" />
+                                <ArrowRight className="h-4 w-4 text-muted-foreground" role="img" aria-label="para" />
                                 {a.destino_cidade}/{a.destino_estado.trim()}
                                 <Badge variant="outline" className={rotulo.classe}>{rotulo.texto}</Badge>
                               </p>
@@ -259,7 +259,7 @@ const PainelPage = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>O frete foi fechado pela Volta Express?</AlertDialogTitle>
             <AlertDialogDescription>
-              {encerrando && `${encerrando.origem_cidade}/${encerrando.origem_estado.trim()} → ${encerrando.destino_cidade}/${encerrando.destino_estado.trim()}. `}
+              {encerrando && `${encerrando.origem_cidade}/${encerrando.origem_estado.trim()} para ${encerrando.destino_cidade}/${encerrando.destino_estado.trim()}. `}
               O anúncio sai do ar nos dois casos. A sua resposta nos ajuda a medir quantas viagens deixaram de rodar vazias.
             </AlertDialogDescription>
           </AlertDialogHeader>

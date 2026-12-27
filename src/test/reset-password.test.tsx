@@ -74,6 +74,16 @@ describe("ResetPassword", () => {
     expect(await screen.findByPlaceholderText("Mínimo 8 caracteres")).toBeInTheDocument();
   });
 
+  it("os requisitos dizem em palavras o que falta e o que está atendido, e o sinal fica só para quem vê", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: { access_token: "t" } } });
+    abrir();
+    const campo = await screen.findByLabelText("Nova Senha");
+    fireEvent.change(campo, { target: { value: "abcdefg1" } });
+    expect(campo).toHaveAccessibleDescription(/Mínimo 8 caracteres\s*: atendido.*Letra maiúscula\s*: falta.*Número\s*: atendido.*Caractere especial\s*: falta/);
+    for (const sinal of screen.getAllByText(/^[✓○]$/)) expect(sinal).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByLabelText("Confirmar Nova Senha")).toBeInTheDocument();
+  });
+
   const trocarSenha = async () => {
     auth.getSession.mockResolvedValue({ data: { session: { access_token: "t" } } });
     abrir();

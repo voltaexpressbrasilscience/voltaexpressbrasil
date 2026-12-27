@@ -78,7 +78,7 @@ const MapaGoogle = ({ anuncios }: Props) => {
                       key={a.id}
                       position={p}
                       clusterer={clusterer}
-                      title={`${tipo === "V" ? "Caminhão" : "Carga"}: ${a.origem_cidade}/${a.origem_estado.trim()} → ${a.destino_cidade}/${a.destino_estado.trim()}`}
+                      title={`${tipo === "V" ? "Caminhão" : "Carga"}: ${a.origem_cidade}/${a.origem_estado.trim()} para ${a.destino_cidade}/${a.destino_estado.trim()}`}
                       icon={{
                         path: google.maps.SymbolPath.CIRCLE,
                         scale: 8,

@@ -82,7 +82,8 @@ describe("mapa do trajeto", () => {
   it("sem chave: cartão com o trajeto, os km e o link do Google Maps, sem carregar o Google", async () => {
     const RouteMap = await carregarComChave("");
     render(<RouteMap {...TRAJETO} distanceKm={510} />);
-    expect(screen.getByText("Juiz de Fora/MG → São Paulo/SP")).toBeInTheDocument();
+    expect(screen.getByText(/^Juiz de Fora\/MG/)).toHaveTextContent("Juiz de Fora/MG →para São Paulo/SP");
+    expect(screen.getByText("→")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByText(`${(510).toLocaleString("pt-BR")} km de trajeto`)).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /Ver trajeto no Google Maps/ });
     const url = new URL(link.getAttribute("href")!);
