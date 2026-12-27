@@ -138,6 +138,22 @@ describe("ResetPassword", () => {
       expect(avisos.error).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+      ["outra senha, igual à atual", "OutraSenha#2", "New password should be different from the old password."],
+      ["a mesma senha, mas outro erro", "NovaSenha#1", "Failed to fetch"],
+    ])("no segundo toque, %s: continua sendo erro", async (_caso, senha, message) => {
+      auth.updateUser.mockReturnValueOnce(nuncaResponde());
+      await trocarSenha();
+      await passar(10500);
+      fireEvent.change(screen.getByPlaceholderText("Mínimo 8 caracteres"), { target: { value: senha } });
+      fireEvent.change(screen.getByPlaceholderText("Repita a nova senha"), { target: { value: senha } });
+      auth.updateUser.mockResolvedValueOnce({ error: { message } });
+      fireEvent.click(screen.getByRole("button", { name: "Redefinir senha" }));
+      await waitFor(() => expect(avisos.error).toHaveBeenCalledWith("Não foi possível redefinir a senha", expect.anything()));
+      expect(avisos.success).not.toHaveBeenCalled();
+      expect(auth.signOut).not.toHaveBeenCalled();
+    });
+
     it("quem saiu da tela durante a espera não é levado para outra", async () => {
       auth.signOut.mockReturnValue(nuncaResponde());
       await trocarSenha();
