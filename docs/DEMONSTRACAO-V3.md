@@ -3,7 +3,7 @@
 > Somente no projeto **dev**. Todos os nomes, documentos e telefones são **fictícios**.
 > Substitui as datas fixas do `DEMONSTRACAO.md` (que venceram em outubro) por **datas relativas ao dia D**,
 > o dia em que você cria os anúncios. O `DEMONSTRACAO.md` original não foi alterado: ele tem edições suas sem commit.
-> E-mails: use o seu Gmail com "+" (ex.: `seu.email+veb-carlos@gmail.com`). Senhas: escolha uma de teste (mín. 6).
+> E-mails: use o seu Gmail com "+" (ex.: `seu.email+veb-carlos@gmail.com`). Senhas: cada pessoa cria a própria senha, diferente das que já usa, só para o ambiente local. Não escreva a senha em arquivo do projeto. Mínimo de 6 caracteres.
 
 ## 0. Antes de começar
 1. Migrações aplicadas no dev, incluindo as duas da v3 (`docs/sql/00-diagnostico.sql` confirma).

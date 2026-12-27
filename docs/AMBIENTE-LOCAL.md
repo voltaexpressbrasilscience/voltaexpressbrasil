@@ -11,7 +11,7 @@ Use um projeto **gratuito** de desenvolvimento (o plano free permite 2 projetos)
 
 ## 1. Criar o projeto de desenvolvimento
 1. https://supabase.com/dashboard → **New project**.
-2. Nome: `voltaexpress-dev` · Região: São Paulo (sa-east-1) · anote a senha do banco.
+2. Nome: `voltaexpress-dev` · Região: São Paulo (sa-east-1) · crie uma senha só para este banco e guarde-a num gerenciador de senhas, nunca em arquivo do projeto.
 
 ## 2. Aplicar as migrações (uma vez cada, nesta ordem)
 No projeto dev: **SQL Editor → New query**. Abra cada arquivo de `supabase/migrations/`, cole e clique em **Run**:

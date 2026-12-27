@@ -2,7 +2,7 @@
 
 > **Registro histórico.** As datas dos anúncios venceram. Use [DEMONSTRACAO-V3.md](DEMONSTRACAO-V3.md).
 >
-> **Valores retirados.** Os documentos, telefones, e-mails e senhas das contas de demonstração saíram deste arquivo em 26/12/2026. Para demonstrar, crie contas novas no projeto de desenvolvimento.
+> **Valores retirados.** Os documentos, telefones, e-mails e senhas das contas de demonstração saíram deste arquivo em 26/12/2026. Para demonstrar, crie contas novas no projeto de desenvolvimento. Cada pessoa cria a própria senha, diferente das que já usa, só para o ambiente local. Não escreva a senha em arquivo do projeto.
 
 
 > Somente no projeto **dev**. Todos os nomes, documentos e telefones são **fictícios**.
