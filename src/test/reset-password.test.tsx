@@ -103,7 +103,7 @@ describe("ResetPassword", () => {
     auth.signOut.mockResolvedValue({ error: { message: "Failed to fetch" } });
     await trocarSenha();
     expect(await screen.findByText("página inicial")).toBeInTheDocument();
-    expect(descricoes()).toEqual(["Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no alto da página."]);
+    expect(descricoes()).toEqual(["Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no menu do alto da página."]);
     expect(avisos.error).not.toHaveBeenCalled();
   });
 

@@ -75,7 +75,7 @@ const ResetPassword = () => {
       semResposta.current = password;
       setLoading(false);
       toast.error("O servidor não respondeu", {
-        description: "A senha pode já ter sido trocada. Toque em \"Redefinir senha\" para conferir.",
+        description: "A senha pode já ter sido trocada. Use o botão \"Redefinir senha\" para conferir.",
         duration: 8000,
       });
       return;
@@ -95,8 +95,8 @@ const ResetPassword = () => {
     if (saida === "demorou" || saida.error) {
       toast.success("Senha redefinida com sucesso!", {
         description: saida === "demorou"
-          ? "Não deu para confirmar a saída da conta neste aparelho. Se ela continuar aberta, use \"Sair\" no alto da página."
-          : "Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no alto da página.",
+          ? "Não deu para confirmar a saída da conta neste aparelho. Se ela continuar aberta, use \"Sair\" no menu do alto da página."
+          : "Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no menu do alto da página.",
         duration: 8000,
       });
       if (naTela.current) navigate("/");
