@@ -11,6 +11,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { LimiteDaTela } from "@/components/LimiteDeErro";
+import TituloDaAba from "@/components/TituloDaAba";
 const Index = lazy(() => import("./pages/Index")); /*import Index from "./pages/Index";*/
 
 const Buscar = lazy(() => import("./pages/Buscar"));
@@ -45,6 +46,7 @@ const App = () => (
     <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <TituloDaAba />
           <LimiteDaTela>
           <Suspense fallback={<Carregando />}>
             <Routes>

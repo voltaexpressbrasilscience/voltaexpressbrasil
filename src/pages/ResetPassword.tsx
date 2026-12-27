@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Lock, CheckCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
 import { supabase } from "@/integrations/supabase/client";
-import { mensagemErro } from "@/lib/erros";
+import { mensagemErro, textoDoErro as textoTecnico } from "@/lib/erros";
+import { comLimite } from "@/lib/limite-de-espera";
 import { erroNoLink, estadoInicial, textoDoErro, type EstadoRecuperacao } from "@/lib/recuperacao-senha";
 
 const ResetPassword = () => {
@@ -21,6 +22,14 @@ const ResetPassword = () => {
   // Lido na abertura: o cliente do Supabase pode limpar o hash depois.
   const [link] = useState(() => ({ hash: window.location.hash, busca: window.location.search }));
   const erroLink = erroNoLink(link.hash, link.busca);
+  // A senha de um pedido que ficou sem resposta: ela pode ter sido trocada mesmo assim.
+  const semResposta = useRef<string | null>(null);
+  const naTela = useRef(true);
+
+  useEffect(() => {
+    naTela.current = true;
+    return () => { naTela.current = false; };
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -60,28 +69,43 @@ const ResetPassword = () => {
     if (!isValid) return;
 
     setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password });
+    const resposta = await comLimite(supabase.auth.updateUser({ password }).catch((error: unknown) => ({ error })));
 
-    if (error) {
+    if (resposta === "demorou") {
+      semResposta.current = password;
       setLoading(false);
-      toast.error("Não foi possível redefinir a senha", { description: mensagemErro(error) });
-    } else {
-      // C6: a senha nova já vale. Se a saída falhar, o Supabase mantém a sessão, e a tela diz isso em vez de levar ao login.
-      const { error: erroAoSair } = await supabase.auth.signOut();
-      setLoading(false);
-      if (erroAoSair) {
-        toast.success("Senha redefinida com sucesso!", {
-          description: "Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no alto da página.",
-          duration: 8000,
-        });
-        navigate("/");
-        return;
-      }
-      toast.success("Senha redefinida com sucesso!", {
-        description: "Você será redirecionado para o login.",
+      toast.error("O servidor não respondeu", {
+        description: "A senha pode já ter sido trocada. Toque em \"Redefinir senha\" para conferir.",
+        duration: 8000,
       });
-      setTimeout(() => navigate("/login"), 2000);
+      return;
     }
+
+    // Se o pedido sem resposta tinha dado certo, o servidor diz agora que a senha é igual à atual: já está trocada.
+    const jaTrocada = semResposta.current === password && /same.*password|should be different/i.test(textoTecnico(resposta.error));
+    if (resposta.error && !jaTrocada) {
+      setLoading(false);
+      toast.error("Não foi possível redefinir a senha", { description: mensagemErro(resposta.error) });
+      return;
+    }
+
+    // C6: a senha nova já vale. Se a saída falhar ou não responder, a tela diz isso em vez de levar ao login.
+    const saida = await comLimite(supabase.auth.signOut().catch((error: unknown) => ({ error })));
+    setLoading(false);
+    if (saida === "demorou" || saida.error) {
+      toast.success("Senha redefinida com sucesso!", {
+        description: saida === "demorou"
+          ? "Não deu para confirmar a saída da conta neste aparelho. Se ela continuar aberta, use \"Sair\" no alto da página."
+          : "Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no alto da página.",
+        duration: 8000,
+      });
+      if (naTela.current) navigate("/");
+      return;
+    }
+    toast.success("Senha redefinida com sucesso!", {
+      description: "Você será redirecionado para o login.",
+    });
+    setTimeout(() => { if (naTela.current) navigate("/login"); }, 2000);
   };
 
   return (

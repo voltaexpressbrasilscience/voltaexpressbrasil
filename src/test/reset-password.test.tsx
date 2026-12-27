@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 
 const auth = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -24,6 +24,7 @@ const abrir = (hash = "") => {
   window.history.replaceState(null, "", `/reset-password${hash}`);
   return render(
     <MemoryRouter initialEntries={["/reset-password"]}>
+      <Link to="/login">outra tela</Link>
       <Routes>
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/" element={<p>página inicial</p>} />
@@ -104,5 +105,60 @@ describe("ResetPassword", () => {
     expect(await screen.findByText("página inicial")).toBeInTheDocument();
     expect(descricoes()).toEqual(["Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no alto da página."]);
     expect(avisos.error).not.toHaveBeenCalled();
+  });
+
+  describe("sem resposta do servidor", () => {
+    beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });
+    afterEach(() => { vi.useRealTimers(); });
+    const passar = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    const nuncaResponde = () => new Promise(() => {});
+
+    it("a saída demora: em 10 segundos avisa que a senha já vale e sai da tela, sem pedir a senha de novo", async () => {
+      auth.signOut.mockReturnValue(nuncaResponde());
+      await trocarSenha();
+      await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
+      await passar(8000);
+      expect(screen.queryByText("página inicial")).toBeNull();
+      await passar(2500);
+      expect(screen.getByText("página inicial")).toBeInTheDocument();
+      expect(descricoes()[0]).toContain("Não deu para confirmar a saída");
+      expect(auth.updateUser).toHaveBeenCalledTimes(1);
+    });
+
+    it("a troca demora: avisa, libera o botão, e o segundo toque aceita a senha que já tinha sido trocada", async () => {
+      auth.updateUser.mockReturnValueOnce(nuncaResponde());
+      await trocarSenha();
+      await passar(10500);
+      expect(avisos.error).toHaveBeenCalledWith("O servidor não respondeu", expect.anything());
+      const botao = screen.getByRole("button", { name: "Redefinir senha" });
+      expect(botao).toBeEnabled();
+      auth.updateUser.mockResolvedValueOnce({ error: { message: "New password should be different from the old password." } });
+      fireEvent.click(botao);
+      await waitFor(() => expect(avisos.success).toHaveBeenCalledTimes(1));
+      expect(avisos.error).toHaveBeenCalledTimes(1);
+    });
+
+    it("quem saiu da tela durante a espera não é levado para outra", async () => {
+      auth.signOut.mockReturnValue(nuncaResponde());
+      await trocarSenha();
+      await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
+      fireEvent.click(screen.getByRole("link", { name: "outra tela" }));
+      await passar(10500);
+      expect(screen.getByText("tela de login")).toBeInTheDocument();
+    });
+  });
+
+  it("senha igual à atual, sem demora antes: continua sendo erro", async () => {
+    auth.updateUser.mockResolvedValue({ error: { message: "New password should be different from the old password." } });
+    await trocarSenha();
+    await waitFor(() => expect(avisos.error).toHaveBeenCalledTimes(1));
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("erro que o Supabase lança, em vez de devolver: avisa e libera o botão", async () => {
+    auth.updateUser.mockRejectedValue(new Error("Failed to fetch"));
+    await trocarSenha();
+    await waitFor(() => expect(avisos.error).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("button", { name: "Redefinir senha" })).toBeEnabled();
   });
 });
