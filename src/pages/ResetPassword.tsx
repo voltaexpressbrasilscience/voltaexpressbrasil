@@ -158,7 +158,7 @@ const ResetPassword = () => {
                     id="nova-senha"
                     type="password"
                     autoComplete="new-password"
-                    aria-describedby={password ? "requisitos-da-senha" : undefined}
+                    aria-describedby={password ? "requisitos-da-senha" : "regra-da-senha"}
                     placeholder="Mínimo 8 caracteres"
                     className="pl-10"
                     required
@@ -167,6 +167,11 @@ const ResetPassword = () => {
                     onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
+                {password.length === 0 && (
+                  <p id="regra-da-senha" className="mt-2 text-xs text-muted-foreground">
+                    Use 8 caracteres ou mais. Letra maiúscula, número e caractere especial deixam a senha mais forte.
+                  </p>
+                )}
                 {password.length > 0 && (
                   <div id="requisitos-da-senha" className="mt-2 space-y-1">
                     <div className="flex items-center gap-2">

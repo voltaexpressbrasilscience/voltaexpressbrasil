@@ -78,6 +78,7 @@ describe("ResetPassword", () => {
     auth.getSession.mockResolvedValue({ data: { session: { access_token: "t" } } });
     abrir();
     const campo = await screen.findByLabelText("Nova Senha");
+    expect(campo).toHaveAccessibleDescription(/^Use 8 caracteres ou mais\./);
     fireEvent.change(campo, { target: { value: "abcdefg1" } });
     expect(campo).toHaveAccessibleDescription(/Mínimo 8 caracteres\s*: atendido.*Letra maiúscula\s*: falta.*Número\s*: atendido.*Caractere especial\s*: falta/);
     for (const sinal of screen.getAllByText(/^[✓○]$/)) expect(sinal).toHaveAttribute("aria-hidden", "true");

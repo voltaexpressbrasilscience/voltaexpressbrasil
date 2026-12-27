@@ -142,6 +142,8 @@ test("axe na troca de senha com os requisitos à vista", async ({ page }) => {
   await abrir(page, "/buscar");
   await page.goto("/reset-password");
   const [nova, repetir] = [page.getByLabel("Nova Senha", { exact: true }), page.getByLabel("Confirmar Nova Senha")];
+  await expect(nova).toHaveAccessibleDescription(/^Use 8 caracteres ou mais/);
+  await semViolacoes(page);
   for (const [senha, outra, aviso] of [["abcdefg1", "outra", "As senhas não coincidem"], ["Exemplo#2026", "Exemplo#2026", "Senhas coincidem"]]) {
     await nova.fill(senha);
     await repetir.fill(outra);
