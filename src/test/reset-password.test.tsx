@@ -103,7 +103,7 @@ describe("ResetPassword", () => {
     auth.signOut.mockResolvedValue({ error: { message: "Failed to fetch" } });
     await trocarSenha();
     expect(await screen.findByText("página inicial")).toBeInTheDocument();
-    expect(descricoes()).toEqual(["Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no menu do alto da página."]);
+    expect(descricoes()).toEqual(["Você continua com a conta aberta neste aparelho, e talvez em outros. Use \"Sair\" no menu do alto da página para encerrar em todos."]);
     expect(avisos.error).not.toHaveBeenCalled();
   });
 
@@ -132,26 +132,42 @@ describe("ResetPassword", () => {
       expect(avisos.error).toHaveBeenCalledWith("O servidor não respondeu", expect.anything());
       const botao = screen.getByRole("button", { name: "Redefinir senha" });
       expect(botao).toBeEnabled();
-      auth.updateUser.mockResolvedValueOnce({ error: { message: "New password should be different from the old password." } });
+      auth.updateUser.mockResolvedValueOnce({ error: { code: "same_password", message: "New password should be different from the old password." } });
       fireEvent.click(botao);
       await waitFor(() => expect(avisos.success).toHaveBeenCalledTimes(1));
       expect(avisos.error).toHaveBeenCalledTimes(1);
     });
 
     it.each([
-      ["outra senha, igual à atual", "OutraSenha#2", "New password should be different from the old password."],
-      ["a mesma senha, mas outro erro", "NovaSenha#1", "Failed to fetch"],
-    ])("no segundo toque, %s: continua sendo erro", async (_caso, senha, message) => {
+      ["outra senha, igual à atual", "OutraSenha#2", { code: "same_password", message: "New password should be different from the old password." }],
+      ["a mesma senha, mas outro erro", "NovaSenha#1", { message: "Failed to fetch" }],
+    ])("no segundo toque, %s: continua sendo erro", async (_caso, senha, error) => {
       auth.updateUser.mockReturnValueOnce(nuncaResponde());
       await trocarSenha();
       await passar(10500);
       fireEvent.change(screen.getByPlaceholderText("Mínimo 8 caracteres"), { target: { value: senha } });
       fireEvent.change(screen.getByPlaceholderText("Repita a nova senha"), { target: { value: senha } });
-      auth.updateUser.mockResolvedValueOnce({ error: { message } });
+      auth.updateUser.mockResolvedValueOnce({ error });
       fireEvent.click(screen.getByRole("button", { name: "Redefinir senha" }));
       await waitFor(() => expect(avisos.error).toHaveBeenCalledWith("Não foi possível redefinir a senha", expect.anything()));
       expect(avisos.success).not.toHaveBeenCalled();
       expect(auth.signOut).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a rede caiu: a dúvida continua, e o terceiro aceita", { message: "Failed to fetch" }, 1],
+      ["o servidor recusou: a dúvida acabou, e o terceiro é erro", { code: "weak_password", message: "Password is too weak" }, 0],
+    ])("no segundo toque, %s", async (_caso, error, sucessos) => {
+      auth.updateUser.mockReturnValueOnce(nuncaResponde());
+      await trocarSenha();
+      await passar(10500);
+      auth.updateUser.mockResolvedValueOnce({ error });
+      fireEvent.click(screen.getByRole("button", { name: "Redefinir senha" }));
+      await waitFor(() => expect(avisos.error).toHaveBeenCalledTimes(2));
+      auth.updateUser.mockResolvedValueOnce({ error: { code: "same_password", message: "New password should be different from the old password." } });
+      fireEvent.click(await screen.findByRole("button", { name: "Redefinir senha" }));
+      await waitFor(() => expect(avisos.success.mock.calls.length + avisos.error.mock.calls.length).toBe(3));
+      expect(avisos.success).toHaveBeenCalledTimes(sucessos);
     });
 
     it("quem saiu da tela durante a espera não é levado para outra", async () => {
@@ -165,7 +181,7 @@ describe("ResetPassword", () => {
   });
 
   it("senha igual à atual, sem demora antes: continua sendo erro", async () => {
-    auth.updateUser.mockResolvedValue({ error: { message: "New password should be different from the old password." } });
+    auth.updateUser.mockResolvedValue({ error: { code: "same_password", message: "New password should be different from the old password." } });
     await trocarSenha();
     await waitFor(() => expect(avisos.error).toHaveBeenCalledTimes(1));
     expect(auth.signOut).not.toHaveBeenCalled();

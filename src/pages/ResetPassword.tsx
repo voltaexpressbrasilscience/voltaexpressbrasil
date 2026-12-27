@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
 import { supabase } from "@/integrations/supabase/client";
-import { mensagemErro, textoDoErro as textoTecnico } from "@/lib/erros";
+import { mensagemErro } from "@/lib/erros";
 import { comLimite } from "@/lib/limite-de-espera";
 import { erroNoLink, estadoInicial, textoDoErro, type EstadoRecuperacao } from "@/lib/recuperacao-senha";
 
@@ -82,7 +82,10 @@ const ResetPassword = () => {
     }
 
     // Se o pedido sem resposta tinha dado certo, o servidor diz agora que a senha é igual à atual: já está trocada.
-    const jaTrocada = semResposta.current === password && /same.*password|should be different/i.test(textoTecnico(resposta.error));
+    const codigo = (resposta.error as { code?: string } | null)?.code;
+    const jaTrocada = semResposta.current === password && codigo === "same_password";
+    // O servidor respondeu: não é preciso guardar a senha. Numa queda de rede (sem código), a dúvida continua.
+    if (!resposta.error || codigo) semResposta.current = null;
     if (resposta.error && !jaTrocada) {
       setLoading(false);
       toast.error("Não foi possível redefinir a senha", { description: mensagemErro(resposta.error) });
@@ -95,8 +98,8 @@ const ResetPassword = () => {
     if (saida === "demorou" || saida.error) {
       toast.success("Senha redefinida com sucesso!", {
         description: saida === "demorou"
-          ? "Não deu para confirmar a saída da conta neste aparelho. Se ela continuar aberta, use \"Sair\" no menu do alto da página."
-          : "Você continua com a conta aberta neste aparelho. Para encerrar, use \"Sair\" no menu do alto da página.",
+          ? "Não deu para confirmar a saída da conta. Ela pode continuar aberta neste e em outros aparelhos. Use \"Sair\" no menu do alto da página para encerrar em todos."
+          : "Você continua com a conta aberta neste aparelho, e talvez em outros. Use \"Sair\" no menu do alto da página para encerrar em todos.",
         duration: 8000,
       });
       if (naTela.current) navigate("/");
