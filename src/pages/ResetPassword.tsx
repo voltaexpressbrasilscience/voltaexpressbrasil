@@ -96,11 +96,13 @@ const ResetPassword = () => {
     const saida = await comLimite(supabase.auth.signOut().catch((error: unknown) => ({ error })));
     setLoading(false);
     if (saida === "demorou" || saida.error) {
-      toast.success("Senha redefinida com sucesso!", {
+      toast.warning("Senha trocada, mas a conta pode seguir aberta", {
         description: saida === "demorou"
           ? "Não deu para confirmar a saída da conta. Ela pode continuar aberta neste e em outros aparelhos. Use \"Sair\" no menu do alto da página para encerrar em todos."
           : "Você continua com a conta aberta neste aparelho, e talvez em outros. Use \"Sair\" no menu do alto da página para encerrar em todos.",
-        duration: 8000,
+        duration: Infinity, // aviso de segurança: fica até a pessoa fechar
+        action: { label: "Entendi", onClick: () => {} },
+        actionButtonStyle: { height: 44, padding: "0 12px" },
       });
       if (naTela.current) navigate("/");
       return;

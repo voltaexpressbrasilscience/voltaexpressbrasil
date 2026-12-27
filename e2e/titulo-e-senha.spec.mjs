@@ -1,5 +1,6 @@
 // C8: cada tela com o seu nome na aba. C6: sem resposta do servidor, a troca de senha não prende o botão.
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { simular, novoEstado, entrar } from "./banco.mjs";
 
 test("o título da aba muda em cada tela", async ({ context, page }) => {
@@ -21,6 +22,7 @@ test("o título da aba muda em cada tela", async ({ context, page }) => {
 });
 
 test("troca de senha sem resposta: avisa em 10 segundos e não pede a senha de novo", async ({ context, page }) => {
+  test.setTimeout(90_000); // as esperas de verdade somam uns 35 segundos
   await simular(context, novoEstado());
   await entrar(page);
   await expect(page.getByRole("heading", { level: 1, name: /voltaria vazio/ })).toBeVisible();
@@ -39,7 +41,18 @@ test("troca de senha sem resposta: avisa em 10 segundos e não pede a senha de n
   await expect(page.getByRole("button", { name: "Redefinindo..." })).toBeDisabled();
   await expect(page.getByText("O servidor não respondeu")).toBeVisible({ timeout: 12_000 });
   await page.getByRole("button", { name: "Redefinir senha" }).click();
-  await expect(page.getByText("Senha redefinida com sucesso!")).toBeVisible({ timeout: 25_000 });
+  const aviso = page.getByText("Senha trocada, mas a conta pode seguir aberta");
+  await expect(aviso).toBeVisible({ timeout: 25_000 });
   await expect(page).toHaveURL(/\/$/);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.waitForTimeout(9_000); // antes, ele sumia em 8 segundos
+  await expect(aviso).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).include("[data-sonner-toaster]").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  const entendi = page.getByRole("button", { name: "Entendi" });
+  expect((await entendi.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  if (process.env.FOTO) await page.screenshot({ path: `${process.env.FOTO}-${test.info().project.name}.png` });
+  await entendi.click();
+  await expect(aviso).toBeHidden();
   expect(trocas).toBe(2);
 });

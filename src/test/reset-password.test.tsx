@@ -13,7 +13,7 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth } }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
-const avisos = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const avisos = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast: avisos }));
 
 import ResetPassword from "@/pages/ResetPassword";
@@ -82,6 +82,14 @@ describe("ResetPassword", () => {
     fireEvent.click(screen.getByRole("button", { name: /redefinir senha/i }));
   };
   const descricoes = () => avisos.success.mock.calls.map(([, extra]) => extra.description);
+  const avisoDaSaida = (texto: string) => {
+    expect(avisos.warning).toHaveBeenCalledExactlyOnceWith("Senha trocada, mas a conta pode seguir aberta", expect.objectContaining({
+      description: expect.stringContaining(texto),
+      duration: Infinity,
+      action: expect.objectContaining({ label: "Entendi" }),
+    }));
+    expect(avisos.success).not.toHaveBeenCalled();
+  };
 
   it("senha atualizada: chama updateUser, encerra a sessão e leva ao login", async () => {
     await trocarSenha();
@@ -103,7 +111,7 @@ describe("ResetPassword", () => {
     auth.signOut.mockResolvedValue({ error: { message: "Failed to fetch" } });
     await trocarSenha();
     expect(await screen.findByText("página inicial")).toBeInTheDocument();
-    expect(descricoes()).toEqual(["Você continua com a conta aberta neste aparelho, e talvez em outros. Use \"Sair\" no menu do alto da página para encerrar em todos."]);
+    avisoDaSaida("Você continua com a conta aberta neste aparelho, e talvez em outros. Use \"Sair\"");
     expect(avisos.error).not.toHaveBeenCalled();
   });
 
@@ -121,7 +129,7 @@ describe("ResetPassword", () => {
       expect(screen.queryByText("página inicial")).toBeNull();
       await passar(2500);
       expect(screen.getByText("página inicial")).toBeInTheDocument();
-      expect(descricoes()[0]).toContain("Não deu para confirmar a saída");
+      avisoDaSaida("Não deu para confirmar a saída da conta. Ela pode continuar aberta neste e em outros aparelhos.");
       expect(auth.updateUser).toHaveBeenCalledTimes(1);
     });
 
