@@ -92,13 +92,13 @@ const Index = () => {
                   A negociação é direta, pelo WhatsApp. O cadastro é gratuito.
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
-                  <Button asChild size="lg" className="min-h-12 gap-2 bg-accent text-accent-foreground shadow-elevated hover:bg-accent-hover">
+                  <Button asChild size="lg" className="h-auto min-h-12 gap-2 whitespace-normal bg-accent px-4 py-2 sm:px-8 text-accent-foreground shadow-elevated hover:bg-accent-hover">
                     <Link to={linkCaminhao}>
                       <Truck className="h-5 w-5" aria-hidden="true" />
                       Tenho caminhão · Encontrar carga
                     </Link>
                   </Button>
-                  <Button asChild size="lg" variant="outline" className="min-h-12 gap-2 border-white bg-white/10 text-white hover:bg-white/20 hover:text-white">
+                  <Button asChild size="lg" variant="outline" className="h-auto min-h-12 gap-2 whitespace-normal border-white px-4 py-2 sm:px-8 bg-white/10 text-white hover:bg-white/20 hover:text-white">
                     <Link to={linkCarga}>
                       <Package className="h-5 w-5" aria-hidden="true" />
                       Tenho carga · Encontrar caminhão
