@@ -30,8 +30,8 @@ const AvisoSemCpf = () => {
   if (!semCpf) return null;
   return (
     <p className="mb-6 rounded-lg border border-border bg-background p-4 text-sm text-foreground">
-      <strong>Falta o CPF na sua conta.</strong>{" "}
-      <Link to="/perfil" className="inline-flex min-h-6 items-center font-medium text-primary underline underline-offset-2">Complete no seu perfil</Link>.
+      <strong>Falta o CPF na sua conta:</strong> o do cadastro já estava em outra.{" "}
+      <Link to="/perfil" className="inline-flex min-h-6 items-center font-medium text-primary underline underline-offset-2">Veja no seu perfil</Link>.
     </p>
   );
 };

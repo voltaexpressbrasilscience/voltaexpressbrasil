@@ -24,6 +24,7 @@ export const CONFIRA_OS_DADOS = "Confira os dados. Se você já tem conta, entre
 const TRADUCOES: Array<[RegExp, string]> = [
   [/failed to fetch|networkerror|load failed|network request failed/i, "Sem conexão com o servidor. Confira a internet e tente de novo."],
   [/invalid login credentials/i, "E-mail ou senha incorretos."],
+  [/signups? not allowed/i, "O cadastro de contas novas está fechado agora. Quem já tem conta pode entrar."],
   [/email not confirmed/i, "Confirme seu e-mail pelo link que enviamos antes de entrar."],
   [/user already registered|already been registered/i, CONFIRA_OS_DADOS],
   [/vt_usuario_documento_key|duplicate key.*documento/i, CONFIRA_OS_DADOS],

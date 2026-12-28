@@ -17,6 +17,7 @@ describe("mensagemErro", () => {
     expect(mensagemErro({ message: "A data fim já passou." })).toBe("A data fim já passou.");
   });
   it("usa a mensagem padrão para texto técnico desconhecido", () => {
+    expect(mensagemErro({ message: "Signups not allowed for this instance" })).toMatch(/^O cadastro de contas novas está fechado/);
     expect(mensagemErro({ message: "PGRST301 unexpected token" })).toBe("Algo deu errado. Tente de novo em instantes.");
     expect(mensagemErro(null, "Padrão")).toBe("Padrão");
     expect(textoDoErro("texto")).toBe("texto");

@@ -94,13 +94,10 @@ const PerfilPage = () => {
     setSaving(true);
     setCpfRepetido(false);
     // Contas antigas: o CNPJ ficou no campo documento; aqui a pessoa informa o CPF (regra v3). Vale também para a conta sem CPF (v3.3).
+    // O CPF continua obrigatório, mas não segura os outros campos: quem está sem ele precisa poder corrigir o WhatsApp.
     const precisaCpf = soDigitos(documento).length !== 11;
-    if (precisaCpf && soDigitos(cpfNovo).length === 0) {
-      setSaving(false);
-      toast.error("Informe o CPF do responsável pela conta.");
-      return;
-    }
-    const erro = erroDocumentos({ cpf: precisaCpf ? cpfNovo : undefined, cnpj, whatsapp: telefone });
+    const mandaCpf = precisaCpf && cpfNovo.trim() !== "";
+    const erro = erroDocumentos({ cpf: mandaCpf ? cpfNovo : undefined, cnpj, whatsapp: telefone });
     if (erro) {
       setSaving(false);
       toast.error(erro);
@@ -110,7 +107,6 @@ const PerfilPage = () => {
       telefone: whatsappParaGravar(telefone),
       cnpj: soDigitos(cnpj) || null,
     };
-    if (precisaCpf) alteracoes.documento = soDigitos(cpfNovo);
     if (!aceiteEm && aceiteAgora) {
       alteracoes.aceite_privacidade_em = new Date().toISOString();
       alteracoes.versao_politica = VERSAO_POLITICA;
@@ -120,22 +116,19 @@ const PerfilPage = () => {
       alteracoes.versao_termos = VERSAO_TERMOS;
     }
     // O select confirma que a linha foi mesmo gravada: sem ele, "nenhuma linha alterada" também volta sem erro.
-    const { data: gravado, error } = await supabase
-      .from("vt_usuario")
-      .update(alteracoes)
-      .eq("user_id", user.id)
-      .select("user_id");
+    const gravar = (dados: typeof alteracoes) => supabase.from("vt_usuario").update(dados).eq("user_id", user.id).select("user_id");
+    let { data: gravado, error } = await gravar(mandaCpf ? { ...alteracoes, documento: soDigitos(cpfNovo) } : alteracoes);
+    const repetido = mandaCpf && cpfDeOutraConta(error);
+    if (repetido) ({ data: gravado, error } = await gravar(alteracoes)); // salva o resto, sem o CPF
     setSaving(false);
-    if (precisaCpf && cpfDeOutraConta(error)) {
-      setCpfRepetido(true);
-      document.getElementById("cpf-novo")?.focus();
-      return;
-    }
     if (error || !gravado?.length) {
       toast.error("Não foi possível salvar", { description: error ? mensagemErro(error) : NADA_GRAVADO });
     } else {
-      toast.success("Perfil atualizado!");
-      if (precisaCpf) setDocumento(soDigitos(cpfNovo));
+      if (repetido) {
+        setCpfRepetido(true);
+        document.getElementById("cpf-novo")?.focus();
+      } else if (mandaCpf) setDocumento(soDigitos(cpfNovo));
+      if (!repetido) toast.success("Perfil atualizado!", precisaCpf && !mandaCpf ? { description: "Ainda falta o CPF do responsável." } : undefined);
       if (alteracoes.aceite_privacidade_em) setAceiteEm(alteracoes.aceite_privacidade_em);
       if (alteracoes.aceite_termos_em) setAceiteTermosEm(alteracoes.aceite_termos_em);
     }
@@ -337,13 +330,13 @@ const PerfilPage = () => {
                     <Input id="cpf-novo" inputMode="numeric" value={cpfNovo} onChange={(e) => { setCpfNovo(e.target.value); setCpfRepetido(false); }} placeholder="000.000.000-00" className="mt-1" aria-invalid={cpfRepetido || undefined} aria-describedby={cpfRepetido ? "cpf-repetido cpf-dica" : "cpf-dica"} />
                     {cpfRepetido && (
                       <p id="cpf-repetido" role="alert" className="mt-1 text-sm font-medium text-destructive">
-                        Nada foi salvo: este CPF já está em outra conta. Confira os números. Se o CPF é seu, escreva para <EmailContato />.
+                        O CPF não foi salvo: ele já está em outra conta. Os outros dados foram. Confira os números. Se o CPF é seu, escreva para <EmailContato />.
                       </p>
                     )}
                     <p id="cpf-dica" className="mt-1 text-xs text-muted-foreground">
                       {documento
                         ? "Sua conta foi criada com CNPJ. Agora pedimos também o CPF de quem responde por ela."
-                        : "Sua conta está sem CPF. Informe o de quem responde por ela."}
+                        : "Sua conta está sem CPF: o do cadastro já estava em outra. Informe o de quem responde por ela."}
                     </p>
                   </div>
                 )}

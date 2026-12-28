@@ -131,18 +131,19 @@ for (const width of [320, 375, 1280]) {
     await simular(context, est);
     await entrar(page);
     await page.goto("/criar-anuncio");
-    await expect(page.getByText("Falta o CPF na sua conta.")).toBeVisible();
+    await expect(page.getByText(/^Falta o CPF na sua conta/)).toBeVisible();
     await page.goto("/painel");
     await semFalhas(page);
-    await page.getByRole("link", { name: "Complete no seu perfil" }).click();
-    await context.route((u) => u.port === "54321" && u.pathname === "/rest/v1/vt_usuario", (r) =>
-      r.request().method() === "PATCH"
-        ? r.fulfill({ status: 409, headers: cabecalhos, json: { code: "23505", message: 'duplicate key value violates unique constraint "vt_usuario_documento_key"' } })
-        : r.fallback());
+    await page.getByRole("link", { name: "Veja no seu perfil" }).click();
+    await context.route((u) => u.port === "54321" && u.pathname === "/rest/v1/vt_usuario", (r) => {
+      if (r.request().method() !== "PATCH") return r.fallback();
+      if ("documento" in r.request().postDataJSON()) return r.fulfill({ status: 409, headers: cabecalhos, json: { code: "23505", message: 'duplicate key value violates unique constraint "vt_usuario_documento_key"' } });
+      return r.fulfill({ status: 200, headers: cabecalhos, json: [{ user_id: "x" }] }); // o resto, sem o CPF, é salvo
+    });
     const campo = page.getByLabel(/CPF do responsável/);
     await campo.fill("529.982.247-25");
     await page.getByRole("button", { name: "Salvar Alterações" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "este CPF já está em outra conta" })).toBeInViewport();
+    await expect(page.getByRole("alert").filter({ hasText: "Os outros dados foram" })).toBeInViewport();
     await expect(campo).toBeFocused();
     await semFalhas(page);
   });
