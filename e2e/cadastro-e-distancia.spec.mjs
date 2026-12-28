@@ -65,6 +65,26 @@ for (const width of [320, 375, 1280]) {
   });
 }
 
+test("dados recusados pelo servidor: texto neutro, com saída, a 320 e 375 px", async ({ page, context }) => {
+  await simular(context, novoEstado());
+  await responder(context, "/auth/v1/signup", 500, { code: "unexpected_failure", msg: "Database error saving new user" });
+  await page.goto("/cadastro?perfil=caminhao");
+  await page.locator("#nome").fill("Pessoa Teste");
+  await page.locator("#cpf").fill("529.982.247-25");
+  await page.locator("#email").fill(EMAIL);
+  await page.locator("#telefone").fill("(32) 98888-7777");
+  await page.locator("#senha").fill("senha-boa-123");
+  await page.locator("#aceite").click();
+  await page.getByRole("button", { name: "Criar minha conta" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Não foi possível criar a conta. Confira os dados. Se você já tem conta, entre ou recupere a senha.");
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    await semFalhas(page);
+  }
+  await page.getByRole("alert").getByRole("link", { name: "entre" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
 test("link de confirmação vencido: leva ao login e explica", async ({ page, context }) => {
   await simular(context, novoEstado());
   await page.goto("/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired");

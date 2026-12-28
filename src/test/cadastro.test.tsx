@@ -47,6 +47,7 @@ vi.mock("sonner", () => ({
 }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 
+import { CONFIRA_OS_DADOS } from "@/lib/erros";
 import CadastroPage from "@/pages/Cadastro";
 
 /* Dígitos verificadores no padrão da Receita, para montar um CPF válido de teste. */
@@ -205,7 +206,10 @@ describe("Cadastro com o banco simulado", () => {
     abrir("/cadastro?perfil=caminhao");
     preencher();
     enviar();
-    expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível criar a conta. Confira os dados. Se você já tem conta, entre ou recupere a senha.");
+    expect((await screen.findByRole("alert")).textContent).toBe(`Não foi possível criar a conta. ${CONFIRA_OS_DADOS}`);
+    expect(CONFIRA_OS_DADOS).not.toMatch(/CPF|e-mail|já está/);
+    expect(screen.getByRole("link", { name: "entre" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: "recupere a senha" })).toHaveAttribute("href", "/esqueci-senha");
   });
 
   it("erro do banco avisa e libera o botão de novo", async () => {

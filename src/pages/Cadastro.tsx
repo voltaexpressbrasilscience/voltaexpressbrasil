@@ -21,7 +21,7 @@ import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
 import { supabase } from "@/integrations/supabase/client";
 import { urlDoSite } from "@/lib/site-url";
-import { mensagemErro } from "@/lib/erros";
+import { CONFIRA_OS_DADOS, mensagemErro } from "@/lib/erros";
 import { SENHA_MINIMA } from "@/lib/senha";
 import { PERSONAS, personaDoSlug, type CodigoPersona } from "@/lib/personas";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
@@ -268,7 +268,16 @@ const CadastroPage = () => {
               <ErroCampo id="aceite-erro" texto={erros.aceite} />
               {erroGeral && (
                 <p role="alert" className="text-sm font-medium text-destructive">
-                  Não foi possível criar a conta. {erroGeral}
+                  Não foi possível criar a conta.{" "}
+                  {erroGeral === CONFIRA_OS_DADOS ? (
+                    <>
+                      Confira os dados. Se você já tem conta,{" "}
+                      <Link to="/login" className="underline underline-offset-2">entre</Link> ou{" "}
+                      <Link to="/esqueci-senha" className="underline underline-offset-2">recupere a senha</Link>.
+                    </>
+                  ) : (
+                    erroGeral
+                  )}
                 </p>
               )}
 
