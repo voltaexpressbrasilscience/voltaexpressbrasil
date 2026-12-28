@@ -14,6 +14,7 @@ const g = vi.hoisted(() => ({
   erro: undefined as Error | undefined,
   carregou: vi.fn(),
   enquadrou: vi.fn(),
+  verLista: vi.fn(),
 }));
 
 vi.mock("@react-google-maps/api", () => ({
@@ -90,9 +91,11 @@ describe("mapa das oportunidades", () => {
 
   it("sem chave, mostra o aviso e não carrega o Google", async () => {
     const Mapa = await carregarComChave("");
-    render(<Mapa anuncios={LISTA} />);
+    render(<Mapa anuncios={LISTA} onVerLista={g.verLista} />);
     expect(screen.getByRole("status")).toHaveTextContent("O mapa não está disponível agora");
     expect(document.body.textContent).not.toMatch(/VITE_|chave/);
+    fireEvent.click(screen.getByRole("button", { name: "Ver a lista" }));
+    expect(g.verLista).toHaveBeenCalledTimes(1);
     expect(g.carregou).not.toHaveBeenCalled();
     expect(screen.queryByTestId("mapa")).not.toBeInTheDocument();
   });
@@ -100,7 +103,7 @@ describe("mapa das oportunidades", () => {
   it("enquanto o Google carrega, o mapa espera", async () => {
     g.carregado = false;
     const Mapa = await carregarComChave("chave-de-teste");
-    render(<Mapa anuncios={LISTA} />);
+    render(<Mapa anuncios={LISTA} onVerLista={g.verLista} />);
     expect(g.carregou).toHaveBeenCalled();
     expect(screen.queryByTestId("mapa")).not.toBeInTheDocument();
   });
@@ -111,7 +114,7 @@ describe("mapa das oportunidades", () => {
       g.carregado = caso === "o Google recusou a chave";
       const Mapa = await carregarComChave("chave-de-teste");
       if (caso === "o script não veio") g.erro = new Error("sem rede");
-      render(<Mapa anuncios={LISTA} />);
+      render(<Mapa anuncios={LISTA} onVerLista={g.verLista} />);
       if (caso === "o Google recusou a chave") {
         expect(screen.getByTestId("mapa")).toBeInTheDocument();
         act(() => (window as unknown as { gm_authFailure: () => void }).gm_authFailure());
@@ -130,7 +133,7 @@ describe("mapa das oportunidades", () => {
 
   it("um ponto por anúncio com coordenadas, com a cor do tipo, e conta os sem coordenadas", async () => {
     const Mapa = await carregarComChave("chave-de-teste");
-    render(<Mapa anuncios={LISTA} />);
+    render(<Mapa anuncios={LISTA} onVerLista={g.verLista} />);
     const pontos = screen.getAllByRole("button");
     expect(pontos.map((b) => b.textContent)).toEqual([
       "Caminhão: Juiz de Fora/MG para Curitiba/PR",
@@ -146,13 +149,13 @@ describe("mapa das oportunidades", () => {
 
   it("todos com coordenadas: sem aviso de anúncio fora do mapa", async () => {
     const Mapa = await carregarComChave("chave-de-teste");
-    render(<Mapa anuncios={LISTA.slice(0, 2)} />);
+    render(<Mapa anuncios={LISTA.slice(0, 2)} onVerLista={g.verLista} />);
     expect(screen.queryByText(/sem coordenadas/)).not.toBeInTheDocument();
   });
 
   it("clicar no ponto abre o detalhe daquele anúncio", async () => {
     const Mapa = await carregarComChave("chave-de-teste");
-    render(<Mapa anuncios={LISTA} />);
+    render(<Mapa anuncios={LISTA} onVerLista={g.verLista} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Carga:/ }));
     expect(screen.getByRole("dialog")).toHaveTextContent("detalhe de c1");

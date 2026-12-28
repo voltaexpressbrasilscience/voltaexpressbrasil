@@ -416,8 +416,8 @@ const CriarAnuncioPage = () => {
                     </div>
                   )}
                   {semDistancia && !calculatingRoute && (
-                    <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-                      Não achamos a distância desta viagem agora. Digite os quilômetros para ver o valor de referência e o piso mínimo da ANTT. Você também pode publicar sem isso.
+                    <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
+                      Não achamos a distância agora, mas você pode publicar assim mesmo. Para ver o valor de referência e o piso mínimo da ANTT, digite os quilômetros abaixo.
                     </p>
                   )}
                 </div>

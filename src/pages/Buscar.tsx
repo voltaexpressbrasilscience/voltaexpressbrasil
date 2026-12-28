@@ -1,7 +1,7 @@
 /*
  * Buscar.tsx — "Oportunidades": todos os anúncios ativos, em lista ou no mapa (v3, M6).
  */
-import { lazy, Suspense, useState, useEffect } from "react";
+import { useRef, lazy, Suspense, useState, useEffect } from "react";
 import { Search as SearchIcon, Loader2, ArrowUpDown, List, Map as MapIcon, AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
@@ -32,6 +32,7 @@ const BuscarPage = () => {
   const [sortBy, setSortBy] = useState("data_desc");
   const [anuncios, setAnuncios] = useState<AnuncioCompleto[]>([]);
   const [loading, setLoading] = useState(true);
+  const botaoLista = useRef<HTMLButtonElement>(null);
   const [visao, setVisao] = useState<"lista" | "mapa">("lista");
   // Erro de rede ou do banco não pode virar "nenhum anúncio": a pessoa precisa saber que falhou (P-06).
   const [erro, setErro] = useState<string | null>(null);
@@ -138,7 +139,7 @@ const BuscarPage = () => {
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="flex rounded-md border border-border bg-card p-0.5" role="group" aria-label="Forma de exibição">
-                        <Button type="button" size="sm" variant={visao === "lista" ? "secondary" : "ghost"} className="gap-1" aria-pressed={visao === "lista"} onClick={() => setVisao("lista")}>
+                        <Button ref={botaoLista} type="button" size="sm" variant={visao === "lista" ? "secondary" : "ghost"} className="gap-1" aria-pressed={visao === "lista"} onClick={() => setVisao("lista")}>
                           <List className="h-4 w-4" aria-hidden="true" />Lista
                         </Button>
                         <Button type="button" size="sm" variant={visao === "mapa" ? "secondary" : "ghost"} className="gap-1" aria-pressed={visao === "mapa"} onClick={() => setVisao("mapa")}>
@@ -167,7 +168,13 @@ const BuscarPage = () => {
                     </div>
                   ) : visao === "mapa" ? (
                     <LimiteDoMapa><Suspense fallback={<div className="h-[420px] w-full animate-pulse rounded-lg bg-muted" />}>
-                      <MapaOportunidades anuncios={sorted} />
+                      <MapaOportunidades
+                        anuncios={sorted}
+                        onVerLista={() => {
+                          setVisao("lista");
+                          botaoLista.current?.focus(); // o botão do cartão some da tela
+                        }}
+                      />
                     </Suspense></LimiteDoMapa>
                   ) : (
                     <div className="grid gap-4 sm:grid-cols-2">

@@ -97,4 +97,7 @@ test("sem o mapa: aponta a lista, sem texto técnico", async ({ page, context })
   await expect(page.getByText("O mapa não está disponível agora")).toBeVisible({ timeout: 15_000 });
   expect(await page.locator("main").innerText()).not.toMatch(/VITE_/);
   await semFalhas(page);
+  await page.getByRole("button", { name: "Ver a lista" }).click();
+  await expect(page.getByRole("button", { name: "Lista", exact: true })).toBeFocused();
+  await expect(page.getByText("O mapa não está disponível agora")).toHaveCount(0);
 });
