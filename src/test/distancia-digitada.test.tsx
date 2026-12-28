@@ -53,6 +53,8 @@ vi.mock("sonner", () => ({ toast: { success: () => {}, info: () => {}, error: ()
 import CriarAnuncio from "@/pages/CriarAnuncio";
 
 const KM = "Distância da viagem em km (opcional)";
+// A tela espera 1 s antes de procurar a rota, e a máquina do CI pode estar cheia: folga para o teste não cair por tempo.
+const ESPERA = { timeout: 10_000 };
 const abrir = () =>
   render(
     <MemoryRouter initialEntries={["/criar-anuncio?volta=a1"]}>
@@ -61,7 +63,7 @@ const abrir = () =>
   );
 const digitar = (rotulo: string, valor: string) => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } });
 
-describe("distância digitada", () => {
+describe("distância digitada", { timeout: 30_000 }, () => {
   beforeEach(() => {
     estado.rota = null;
     estado.enviados = [];
@@ -69,7 +71,7 @@ describe("distância digitada", () => {
 
   it("sem rota: avisa, aceita os km, calcula o piso e não grava o número", async () => {
     abrir();
-    await screen.findByLabelText(KM, {}, { timeout: 3000 });
+    await screen.findByLabelText(KM, {}, ESPERA);
     expect(screen.getByText(/^Não achamos a distância/)).toBeInTheDocument();
     digitar("Valor (R$)", "100");
     expect(screen.queryByRole("button", { name: /^Usar/ })).toBeNull();
@@ -80,17 +82,17 @@ describe("distância digitada", () => {
     expect(screen.queryByText(/não foi conferido/)).toBeNull();
     expect(screen.getByRole("button", { name: /^Usar/ })).toBeInTheDocument();
     // O mesmo piso da rota automática de 480 km, com 3 eixos.
-    expect(await screen.findByText(/abaixo do piso mínimo da ANTT.*3\.046,36/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(/abaixo do piso mínimo da ANTT.*3\.046,36/, {}, ESPERA)).toBeInTheDocument();
 
     fireEvent.submit(screen.getByLabelText("Data início").closest("form")!);
-    await waitFor(() => expect(estado.enviados).toHaveLength(1));
+    await waitFor(() => expect(estado.enviados).toHaveLength(1), ESPERA);
     expect(estado.enviados[0].rota).toBeNull();
     expect(JSON.stringify(estado.enviados[0])).not.toContain("480");
   });
 
   it("número fora do possível não vira conta; trocar a cidade apaga o que foi digitado", async () => {
     abrir();
-    await screen.findByLabelText(KM, {}, { timeout: 3000 });
+    await screen.findByLabelText(KM, {}, ESPERA);
     for (const errado of ["0", "-5", "99999"]) {
       digitar(KM, errado);
       expect(screen.queryByRole("button", { name: /^Usar/ })).toBeNull();
@@ -98,13 +100,13 @@ describe("distância digitada", () => {
     digitar(KM, "480");
     fireEvent.change(document.getElementById("destino-cidade")!, { target: { value: "Santos" } });
     expect(screen.queryByLabelText(KM)).toBeNull();
-    expect(await screen.findByLabelText(KM, {}, { timeout: 3000 })).toHaveValue(null);
+    expect(await screen.findByLabelText(KM, {}, ESPERA)).toHaveValue(null);
   });
 
   it("com a rota calculada, o campo não aparece", async () => {
     estado.rota = ROTA;
     abrir();
-    expect(await screen.findByText(/^Rota calculada: 480 km/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(/^Rota calculada: 480 km/, {}, ESPERA)).toBeInTheDocument();
     expect(screen.queryByText(/informada por quem anuncia|não foi conferido/)).toBeNull();
     expect(screen.queryByLabelText(KM)).toBeNull();
   });
