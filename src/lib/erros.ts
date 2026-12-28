@@ -18,17 +18,20 @@ export function textoDoErro(err: unknown): string {
   return typeof msg === "string" ? msg : "";
 }
 
+/** Não diz qual dado foi recusado nem que ele já tem conta: quem lê pode ser um estranho testando CPF ou e-mail. */
+export const CONFIRA_OS_DADOS = "Confira os dados. Se você já tem conta, entre ou recupere a senha.";
+
 const TRADUCOES: Array<[RegExp, string]> = [
   [/failed to fetch|networkerror|load failed|network request failed/i, "Sem conexão com o servidor. Confira a internet e tente de novo."],
   [/invalid login credentials/i, "E-mail ou senha incorretos."],
   [/email not confirmed/i, "Confirme seu e-mail pelo link que enviamos antes de entrar."],
-  [/user already registered|already been registered/i, "Já existe uma conta com este e-mail. Entre ou recupere a senha."],
-  [/vt_usuario_documento_key|duplicate key.*documento/i, "Este CPF já está cadastrado. Entre com a conta existente ou recupere a senha."],
-  [/vt_usuario_cnpj|duplicate key.*cnpj/i, "Este CNPJ já está ligado a outra conta."],
+  [/user already registered|already been registered/i, CONFIRA_OS_DADOS],
+  [/vt_usuario_documento_key|duplicate key.*documento/i, CONFIRA_OS_DADOS],
+  [/vt_usuario_cnpj|duplicate key.*cnpj/i, CONFIRA_OS_DADOS],
   [/password should be at least|password.*(short|characters)/i, `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`],
   [/password is known to be weak|easy to guess/i, "Esta senha é fácil de adivinhar. Escolha outra."],
-  // O gatilho que cria o perfil falhou; o caso conhecido é o CPF que já tem conta, e o Supabase não diz qual foi.
-  [/database error saving new user/i, "Confira o CPF: ele pode já ter uma conta. Se tiver, entre com ela ou recupere a senha."],
+  // O gatilho que cria o perfil falhou. O caso conhecido é o CPF repetido.
+  [/database error saving new user/i, CONFIRA_OS_DADOS],
   [/same.*password|new password should be different/i, "A nova senha precisa ser diferente da atual."],
   [/rate limit|too many requests|security purposes/i, "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."],
   [/jwt expired|invalid jwt|refresh token/i, "Sua sessão expirou. Entre de novo para continuar."],

@@ -4,7 +4,7 @@
  * O CPF do teste é calculado aqui a partir de uma base fictícia; não é de ninguém.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
 
@@ -160,14 +160,25 @@ describe("Cadastro com o banco simulado", () => {
     abrir("/cadastro?perfil=caminhao");
     preencher();
     enviar();
-    const botao = await screen.findByRole("button", { name: "Enviar o e-mail de novo" });
-    fireEvent.click(botao);
+    const botao = await screen.findByRole("button", { name: /^Enviar de novo em \d+ s$/ });
+    fireEvent.click(botao); // ainda na espera: não pede
+    expect(banco.reenvios).toEqual([]);
+    const relogio = vi.spyOn(Date, "now");
+    const passarUmMinuto = async () => {
+      relogio.mockReturnValue(Date.now() + 61_000);
+      expect(await screen.findByRole("button", { name: "Enviar o e-mail de novo" }, { timeout: 3000 })).toBe(botao);
+    };
+    await passarUmMinuto();
+    await act(async () => { fireEvent.click(botao); });
     expect(await screen.findByText(/^Pedido feito/)).toBeInTheDocument();
     expect(banco.reenvios).toEqual([{ type: "signup", email: EMAIL, options: { emailRedirectTo: expect.stringMatching(/^https?:.*\/$/) } }]);
 
+    expect(botao).toHaveAttribute("aria-disabled", "true"); // nova espera
+    await passarUmMinuto();
     banco.respostaReenvio = { error: { message: "For security purposes, you can only request this after 50 seconds." } };
     fireEvent.click(botao);
     expect(await screen.findByText(/Não foi possível enviar\. Muitas tentativas/)).toBeInTheDocument();
+    relogio.mockRestore();
   });
 
   it("com a confirmação desligada, a conta já abre", async () => {
@@ -179,14 +190,22 @@ describe("Cadastro com o banco simulado", () => {
     expect(avisos.sucessos).toEqual(["Conta criada!"]);
   });
 
-  it("pede 8 caracteres, e o CPF repetido não vira 'tente de novo'", async () => {
-    banco.resposta = { error: { message: "Database error saving new user" } };
+  it("pede 8 caracteres", () => {
     abrir("/cadastro?perfil=caminhao");
     expect(screen.getByLabelText("Senha")).toHaveAttribute("minlength", "8");
     expect(screen.getByLabelText("Senha")).toHaveAccessibleDescription("Use 8 caracteres ou mais.");
+  });
+
+  it.each([
+    "Database error saving new user",
+    "User already registered",
+    'duplicate key value violates unique constraint "vt_usuario_documento_key"',
+  ])("CPF ou e-mail repetido (%s): o mesmo texto, sem dizer que já tem conta", async (message) => {
+    banco.resposta = { error: { message } };
+    abrir("/cadastro?perfil=caminhao");
     preencher();
     enviar();
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Confira o CPF: ele pode já ter uma conta/);
+    expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível criar a conta. Confira os dados. Se você já tem conta, entre ou recupere a senha.");
   });
 
   it("erro do banco avisa e libera o botão de novo", async () => {

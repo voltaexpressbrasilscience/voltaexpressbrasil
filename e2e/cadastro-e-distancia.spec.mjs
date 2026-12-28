@@ -31,6 +31,7 @@ for (const width of [320, 375, 1280]) {
     await responder(context, "/auth/v1/token", 400, { code: "email_not_confirmed", msg: "Email not confirmed" });
     const reenvios = await responder(context, "/auth/v1/resend", 200, {});
 
+    await page.clock.install();
     await page.goto("/cadastro?perfil=caminhao");
     await page.locator("#nome").fill("Pessoa Teste");
     await page.locator("#cpf").fill("529.982.247-25");
@@ -48,6 +49,8 @@ for (const width of [320, 375, 1280]) {
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
     await semFalhas(page);
+    await expect(page.getByRole("button", { name: /^Enviar de novo em \d+ s$/ })).toBeVisible();
+    await page.clock.fastForward(61_000);
     await page.getByRole("button", { name: "Enviar o e-mail de novo" }).click();
     await expect(page.getByText(/^Pedido feito/)).toBeVisible();
 

@@ -142,7 +142,7 @@ const CadastroPage = () => {
               Falta um passo. Abra o e-mail que enviamos para <strong className="[overflow-wrap:anywhere]">{email}</strong> e toque no link para ativar a conta.
             </p>
             <p className="text-sm text-muted-foreground">Não chegou em alguns minutos? Veja a pasta de spam ou peça outro.</p>
-            <ReenviarConfirmacao email={email} />
+            <ReenviarConfirmacao email={email} acabouDeSair />
             <p className="text-sm text-muted-foreground">
               Já tinha conta com este e-mail?{" "}
               <Link to="/login" className="inline-flex min-h-6 items-center font-medium text-primary underline underline-offset-2">Entre</Link> ou{" "}
