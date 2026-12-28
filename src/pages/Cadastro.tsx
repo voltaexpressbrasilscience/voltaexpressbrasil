@@ -26,9 +26,15 @@ const CadastroPage = () => {
   const [enviado, setEnviado] = useState(false);
   const tituloRef = useRef<HTMLHeadingElement>(null);
 
+  const jaEnviouRef = useRef(false);
+
   // O formulário sai da tela: o foco vai ao título novo, para o leitor de tela anunciar a mudança.
+  // Em "Corrija", o formulário volta e o botão some: o foco vai ao campo do e-mail. Na primeira abertura, não mexe no foco.
   useEffect(() => {
-    if (enviado) tituloRef.current?.focus();
+    if (enviado) {
+      jaEnviouRef.current = true;
+      tituloRef.current?.focus();
+    } else if (jaEnviouRef.current) document.getElementById("email")?.focus();
   }, [enviado]);
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -290,7 +290,7 @@ const CompletarCadastro = () => {
                 <Label htmlFor="senha">Senha</Label>
                 <div className="relative mt-1">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                  <Input id="senha" type={mostrarSenha ? "text" : "password"} autoComplete="new-password" placeholder={`Mínimo de ${SENHA_MINIMA} caracteres`} className="pl-10 pr-12" required minLength={SENHA_MINIMA} aria-describedby="senha-dica" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <Input id="senha" type={mostrarSenha ? "text" : "password"} autoComplete="new-password" className="pl-10 pr-12" required minLength={SENHA_MINIMA} aria-describedby="senha-dica" value={password} onChange={(e) => setPassword(e.target.value)} />
                   <button
                     type="button"
                     className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

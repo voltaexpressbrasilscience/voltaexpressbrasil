@@ -119,6 +119,7 @@ describe("primeiro passo: só o e-mail", () => {
     expect(screen.getByText(EMAIL)).toBeInTheDocument();
     expect(banco.links).toEqual([{ email: EMAIL, options: { shouldCreateUser: true, emailRedirectTo: expect.stringMatching(/^https?:.*\/completar-cadastro$/) } }]);
     fireEvent.click(screen.getByRole("button", { name: "Corrija" }));
+    expect(screen.getByLabelText("E-mail")).toHaveFocus();
     expect(screen.getByLabelText("E-mail")).toHaveValue(EMAIL);
   });
 
