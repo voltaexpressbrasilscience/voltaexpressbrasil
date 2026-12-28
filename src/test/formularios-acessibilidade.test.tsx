@@ -13,39 +13,47 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-const signUp = vi.fn();
+const updateUser = vi.fn();
 const resetEmail = vi.fn();
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: {
-      signUp: (...a: unknown[]) => signUp(...a),
+      updateUser: (...a: unknown[]) => updateUser(...a),
+      mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: null, error: null }) },
       resetPasswordForEmail: (...a: unknown[]) => resetEmail(...a),
     },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { cadastro_completo_em: null }, error: null }) }) }) }),
   },
 }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1", email: "teste" }, loading: false }) }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import CadastroPage from "@/pages/Cadastro";
+import CompletarCadastro from "@/pages/CompletarCadastro";
 import EsqueciSenha from "@/pages/EsqueciSenha";
 
 const abrir = (el: JSX.Element) => render(<MemoryRouter>{el}</MemoryRouter>);
 
-describe("Cadastro acessível", () => {
-  beforeEach(() => signUp.mockReset());
+const abrirCadastro = async () => {
+  abrir(<CompletarCadastro />);
+  await screen.findByLabelText("CPF");
+};
 
-  it("sem persona: mostra o erro no grupo e põe o foco na 1ª opção", () => {
-    abrir(<CadastroPage />);
+describe("Cadastro acessível", () => {
+  beforeEach(() => updateUser.mockReset());
+
+  it("sem persona: mostra o erro no grupo e põe o foco na 1ª opção", async () => {
+    await abrirCadastro();
     fireEvent.submit(screen.getByRole("button", { name: /criar minha conta/i }).closest("form")!);
     expect(screen.getByText("Escolha se você tem caminhão ou tem carga.")).toBeInTheDocument();
     expect(screen.getByRole("radiogroup")).toHaveAttribute("aria-describedby", "persona-erro");
     expect(screen.getAllByRole("radio")[0]).toHaveFocus();
     for (const radio of screen.getAllByRole("radio")) expect(radio).toHaveAttribute("aria-describedby", "persona-erro");
-    expect(signUp).not.toHaveBeenCalled();
+    expect(updateUser).not.toHaveBeenCalled();
   });
 
-  it("CPF inválido: marca o campo, liga a mensagem e põe o foco nele", () => {
-    abrir(<CadastroPage />);
+  it("CPF inválido: marca o campo, liga a mensagem e põe o foco nele", async () => {
+    await abrirCadastro();
     fireEvent.click(screen.getAllByRole("radio")[0]);
     fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "111.111.111-11" } });
     fireEvent.submit(screen.getByRole("button", { name: /criar minha conta/i }).closest("form")!);
@@ -56,13 +64,13 @@ describe("Cadastro acessível", () => {
     expect(cpf).toHaveFocus();
   });
 
-  it("o WhatsApp mantém a dica ligada ao campo", () => {
-    abrir(<CadastroPage />);
+  it("o WhatsApp mantém a dica ligada ao campo", async () => {
+    await abrirCadastro();
     expect(screen.getByLabelText("WhatsApp com DDD")).toHaveAttribute("aria-describedby", "telefone-dica");
   });
 
-  it("mostra e oculta a senha", () => {
-    abrir(<CadastroPage />);
+  it("mostra e oculta a senha", async () => {
+    await abrirCadastro();
     fireEvent.click(screen.getByRole("button", { name: "Mostrar senha" }));
     expect(screen.getByLabelText("Senha")).toHaveAttribute("type", "text");
   });

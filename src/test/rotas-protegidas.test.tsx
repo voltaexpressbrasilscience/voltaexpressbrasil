@@ -65,7 +65,7 @@ describe("rotas do App", () => {
   });
 
   it("as telas de entrada e as públicas ficam abertas", () => {
-    for (const p of ["/", "/login", "/cadastro", "/esqueci-senha", "/reset-password", "/privacidade", "/termos", "*"]) {
+    for (const p of ["/", "/login", "/cadastro", "/completar-cadastro", "/esqueci-senha", "/reset-password", "/privacidade", "/termos", "*"]) {
       expect(rotas.get(p), p).toBeDefined();
       expect(rotas.get(p), p).not.toMatch(/ProtectedRoute/);
     }

@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 import { simular, novoEstado, entrar } from "./banco.mjs";
 
 const TELAS = {
-  "sem login": ["/", "/login", "/cadastro", "/esqueci-senha", "/reset-password", "/termos", "/privacidade", "/nao-existe"],
+  "sem login": ["/", "/login", "/cadastro", "/completar-cadastro", "/esqueci-senha", "/reset-password", "/termos", "/privacidade", "/nao-existe"],
   "com login": ["/", "/buscar", "/criar-anuncio", "/matching", "/painel", "/perfil"],
 };
 

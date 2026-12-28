@@ -2,7 +2,7 @@
 // distância que não veio e mapa que não abre.
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { simular, novoEstado, entrar } from "./banco.mjs";
+import { simular, novoEstado, entrar, linkDoEmail } from "./banco.mjs";
 
 test.use({ reducedMotion: "reduce" });
 const cabecalhos = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
@@ -24,66 +24,90 @@ const semFalhas = async (page) => {
 };
 
 for (const width of [320, 375, 1280]) {
-  test(`cadastro a ${width} px: manda abrir o e-mail, pede outro, e o login também ajuda`, async ({ page, context }) => {
+  test(`cadastro a ${width} px: só o e-mail, e o link abre a tela que termina`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: 800 });
-    await simular(context, novoEstado());
-    await responder(context, "/auth/v1/signup", 200, { id: "x", email: EMAIL, identities: [] });
-    await responder(context, "/auth/v1/token", 400, { code: "email_not_confirmed", msg: "Email not confirmed" });
-    const reenvios = await responder(context, "/auth/v1/resend", 200, {});
+    const est = novoEstado();
+    est.incompleto = true;
+    est.respostas = ["cpf_em_uso"];
+    await simular(context, est);
+    const h1 = page.getByRole("heading", { level: 1 });
+    const pedidos = () => est.chamadas.filter((c) => c.rota === "/auth/v1/otp");
 
     await page.clock.install();
     await page.goto("/cadastro?perfil=caminhao");
+    await expect(page.locator("#email")).toBeVisible();
+    await semFalhas(page);
+    await page.locator("#email").fill(EMAIL);
+    await page.getByRole("button", { name: "Receber o link" }).click();
+    await expect(h1).toHaveText("Abra seu e-mail");
+    await expect(h1).toBeFocused();
+    await expect(h1).toBeInViewport();
+    await semFalhas(page);
+    await expect(page.getByText(/^Dá para pedir outro em \d+ s\.$/)).toBeVisible();
+    await page.clock.fastForward(61_000);
+    await page.getByRole("button", { name: "Enviar o e-mail de novo" }).click();
+    await expect(page.getByText(/^Pedido feito/)).toBeVisible();
+    expect(pedidos().map((c) => c.dados.email)).toEqual([EMAIL, EMAIL]);
+    expect(JSON.stringify(pedidos())).not.toMatch(/password|documento/);
+
+    // O link do e-mail
+    await page.goto(linkDoEmail());
+    await expect(h1).toHaveText("Termine seu cadastro");
+    await expect(page.getByRole("radio", { name: /Tenho caminhão/ })).toHaveAttribute("aria-checked", "true");
+    await semFalhas(page);
     await page.locator("#nome").fill("Pessoa Teste");
     await page.locator("#cpf").fill("529.982.247-25");
-    await page.locator("#email").fill(EMAIL);
     await page.locator("#telefone").fill("(32) 98888-7777");
-    await page.locator("#senha").fill("abc1234");
+    await page.locator("#senha").pressSequentially("abc1234");
     await page.locator("#aceite").click();
     const criar = page.getByRole("button", { name: "Criar minha conta" });
     await criar.click();
     expect(await page.locator("#senha").evaluate((el) => el.validity.tooShort)).toBe(true); // 7 letras não passam
-
     await page.locator("#senha").fill("senha-boa-123");
     await criar.click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Confirme seu e-mail");
-    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+    await expect(page.locator("#cpf-erro")).toContainText("Este CPF já está em outra conta");
+    await expect(page.locator("#cpf")).toBeFocused();
+    await expect(page.locator("#cpf-erro")).toBeInViewport();
     await semFalhas(page);
-    await expect(page.getByText(/^Dá para pedir outro em \d+ s\.$/)).toBeVisible();
-    await expect(page.getByText(/valem os dados e a senha da primeira vez/)).toBeVisible();
-    await page.clock.fastForward(61_000);
-    await page.getByRole("button", { name: "Enviar o e-mail de novo" }).click();
-    await expect(page.getByText(/^Pedido feito/)).toBeVisible();
+    await criar.click();
+    await expect(page).toHaveURL(/:5514\/$/);
+    const ordem = est.chamadas.filter((c) => (c.rota === "/auth/v1/user" && c.metodo === "PUT") || c.rota.endsWith("/vt_completar_cadastro")).map((c) => c.rota.split("/").pop());
+    expect(ordem).toEqual(["user", "vt_completar_cadastro", "user", "vt_completar_cadastro"]); // a senha antes dos dados
 
-    await page.getByRole("link", { name: "Entre", exact: true }).click();
-    await page.locator("#login-email").fill(EMAIL);
-    await page.locator("#login-senha").fill("senha-boa-123");
-    await page.locator("form").getByRole("button", { name: /^entrar$/i }).click();
-    await page.getByRole("button", { name: "Enviar o e-mail de novo" }).click();
-    await expect(page.getByText(/^Pedido feito/)).toBeVisible();
-    await semFalhas(page);
-    expect(reenvios.map((r) => `${r.type} ${r.email}`)).toEqual(Array(2).fill(`signup ${EMAIL}`));
+    // Completa, a conta anda pelas telas sem voltar ao cadastro.
+    await page.goto("/painel");
+    await expect(h1).toHaveText(/Meu painel/i);
   });
 }
 
-test("dados recusados pelo servidor: texto neutro, com saída, a 320 e 375 px", async ({ page, context }) => {
+test("parou no meio: de qualquer tela, volta para a que falta; os Termos abrem", async ({ page, context }) => {
+  const est = novoEstado();
+  est.incompleto = true;
+  await simular(context, est);
+  const h1 = page.getByRole("heading", { level: 1 });
+  await page.goto(linkDoEmail());
+  await expect(h1).toHaveText("Termine seu cadastro");
+  for (const rota of ["/", "/painel", "/criar-anuncio", "/perfil"]) {
+    await page.goto(rota);
+    await expect(h1, rota).toHaveText("Termine seu cadastro");
+  }
+  await page.goto("/termos");
+  await expect(h1).toHaveText(/Termos/);
+  // "Esqueci a senha" cai na mesma tela, que já cria a senha
+  await page.goto(linkDoEmail("/reset-password").replace("type=signup", "type=recovery"));
+  await expect(h1).toHaveText("Termine seu cadastro");
+});
+
+test("sem o link, a tela de terminar explica, a 320 e 1280 px", async ({ page, context }) => {
   await simular(context, novoEstado());
-  await responder(context, "/auth/v1/signup", 500, { code: "unexpected_failure", msg: "Database error saving new user" });
-  await page.goto("/cadastro?perfil=caminhao");
-  await page.locator("#nome").fill("Pessoa Teste");
-  await page.locator("#cpf").fill("529.982.247-25");
-  await page.locator("#email").fill(EMAIL);
-  await page.locator("#telefone").fill("(32) 98888-7777");
-  await page.locator("#senha").fill("senha-boa-123");
-  await page.locator("#aceite").click();
-  await page.getByRole("button", { name: "Criar minha conta" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Não foi possível criar a conta. Confira os dados. Se você já tem conta, entre ou recupere a senha.");
-  for (const width of [320, 375]) {
+  await page.goto("/completar-cadastro");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abra o link do e-mail");
+  for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await semFalhas(page);
   }
-  await page.getByRole("alert").getByRole("link", { name: "entre" }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole("link", { name: "Pedir outro link" }).click();
+  await expect(page).toHaveURL(/\/cadastro$/);
 });
 
 test("link de confirmação vencido: leva ao login e explica", async ({ page, context }) => {
@@ -122,29 +146,3 @@ test("sem o mapa: aponta a lista, sem texto técnico", async ({ page, context })
   await expect(page.getByRole("button", { name: "Lista", exact: true })).toBeFocused();
   await expect(page.getByText("O mapa não está disponível agora")).toHaveCount(0);
 });
-
-for (const width of [320, 375, 1280]) {
-  test(`conta sem CPF a ${width} px: o painel leva ao Perfil, e o CPF de outra conta tem saída`, async ({ page, context }) => {
-    await page.setViewportSize({ width, height: 800 });
-    const est = novoEstado();
-    est.semCpf = true;
-    await simular(context, est);
-    await entrar(page);
-    await page.goto("/criar-anuncio");
-    await expect(page.getByText(/^Falta o CPF na sua conta/)).toBeVisible();
-    await page.goto("/painel");
-    await semFalhas(page);
-    await page.getByRole("link", { name: "Veja no seu perfil" }).click();
-    await context.route((u) => u.port === "54321" && u.pathname === "/rest/v1/vt_usuario", (r) => {
-      if (r.request().method() !== "PATCH") return r.fallback();
-      if ("documento" in r.request().postDataJSON()) return r.fulfill({ status: 409, headers: cabecalhos, json: { code: "23505", message: 'duplicate key value violates unique constraint "vt_usuario_documento_key"' } });
-      return r.fulfill({ status: 200, headers: cabecalhos, json: [{ user_id: "x" }] }); // o resto, sem o CPF, é salvo
-    });
-    const campo = page.getByLabel(/CPF do responsável/);
-    await campo.fill("529.982.247-25");
-    await page.getByRole("button", { name: "Salvar Alterações" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "Os outros dados foram" })).toBeInViewport();
-    await expect(campo).toBeFocused();
-    await semFalhas(page);
-  });
-}

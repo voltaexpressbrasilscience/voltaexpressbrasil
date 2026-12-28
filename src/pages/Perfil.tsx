@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { NADA_GRAVADO } from "@/lib/erros";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { cpfDeOutraConta, mensagemErro } from "@/lib/erros";
+import { mensagemErro } from "@/lib/erros";
 import EmailContato from "@/components/EmailContato";
 import { apagarFotoAnterior, descartarFotoNova, gravacaoRecusada } from "@/lib/foto-anterior";
 import { nomePersona } from "@/lib/personas";
@@ -36,8 +36,6 @@ const PerfilPage = () => {
   const [nome, setNome] = useState("");
   const [tipoUsuario, setTipoUsuario] = useState("");
   const [documento, setDocumento] = useState("");
-  const [cpfNovo, setCpfNovo] = useState("");
-  const [cpfRepetido, setCpfRepetido] = useState(false); // o CPF digitado é de outra conta
   const [cnpj, setCnpj] = useState("");
   const [aceiteEm, setAceiteEm] = useState<string | null>(null);
   const [aceiteAgora, setAceiteAgora] = useState(false);
@@ -73,7 +71,7 @@ const PerfilPage = () => {
         setNome(data.nome);
         setTelefone(data.telefone ?? "");
         setTipoUsuario(data.tipo_usuario);
-        setDocumento(data.documento ?? ""); // vazio: o CPF do cadastro já era de outra conta (v3.3)
+        setDocumento(data.documento ?? "");
         setCnpj(data.cnpj ?? "");
         setAceiteEm(data.aceite_privacidade_em);
         setFotoUrl(data.foto_url);
@@ -92,12 +90,7 @@ const PerfilPage = () => {
   const handleSave = async () => {
     if (!user) return;
     setSaving(true);
-    setCpfRepetido(false);
-    // Contas antigas: o CNPJ ficou no campo documento; aqui a pessoa informa o CPF (regra v3). Vale também para a conta sem CPF (v3.3).
-    // O CPF continua obrigatório, mas não segura os outros campos: quem está sem ele precisa poder corrigir o WhatsApp.
-    const precisaCpf = soDigitos(documento).length !== 11;
-    const mandaCpf = precisaCpf && cpfNovo.trim() !== "";
-    const erro = erroDocumentos({ cpf: mandaCpf ? cpfNovo : undefined, cnpj, whatsapp: telefone });
+    const erro = erroDocumentos({ cnpj, whatsapp: telefone });
     if (erro) {
       setSaving(false);
       toast.error(erro);
@@ -116,19 +109,12 @@ const PerfilPage = () => {
       alteracoes.versao_termos = VERSAO_TERMOS;
     }
     // O select confirma que a linha foi mesmo gravada: sem ele, "nenhuma linha alterada" também volta sem erro.
-    const gravar = (dados: typeof alteracoes) => supabase.from("vt_usuario").update(dados).eq("user_id", user.id).select("user_id");
-    let { data: gravado, error } = await gravar(mandaCpf ? { ...alteracoes, documento: soDigitos(cpfNovo) } : alteracoes);
-    const repetido = mandaCpf && cpfDeOutraConta(error);
-    if (repetido) ({ data: gravado, error } = await gravar(alteracoes)); // salva o resto, sem o CPF
+    const { data: gravado, error } = await supabase.from("vt_usuario").update(alteracoes).eq("user_id", user.id).select("user_id");
     setSaving(false);
     if (error || !gravado?.length) {
       toast.error("Não foi possível salvar", { description: error ? mensagemErro(error) : NADA_GRAVADO });
     } else {
-      if (repetido) {
-        setCpfRepetido(true);
-        document.getElementById("cpf-novo")?.focus();
-      } else if (mandaCpf) setDocumento(soDigitos(cpfNovo));
-      if (!repetido) toast.success("Perfil atualizado!", precisaCpf && !mandaCpf ? { description: "Ainda falta o CPF do responsável." } : undefined);
+      toast.success("Perfil atualizado!");
       if (alteracoes.aceite_privacidade_em) setAceiteEm(alteracoes.aceite_privacidade_em);
       if (alteracoes.aceite_termos_em) setAceiteTermosEm(alteracoes.aceite_termos_em);
     }
@@ -319,27 +305,11 @@ const PerfilPage = () => {
                   <Label htmlFor="perfil-tipo" className="text-xs text-muted-foreground">Perfil</Label>
                   <Input id="perfil-tipo" value={nomePersona(tipoUsuario)} disabled className="mt-1 bg-muted/50" />
                 </div>
-                {soDigitos(documento).length === 11 ? (
-                  <div>
-                    <Label htmlFor="perfil-cpf" className="text-xs text-muted-foreground">CPF</Label>
-                    <Input id="perfil-cpf" value={cpfOculto(documento)} disabled className="mt-1 bg-muted/50" />
-                  </div>
-                ) : (
-                  <div>
-                    <Label htmlFor="cpf-novo" className="text-xs text-muted-foreground">CPF do responsável (obrigatório)</Label>
-                    <Input id="cpf-novo" inputMode="numeric" value={cpfNovo} onChange={(e) => { setCpfNovo(e.target.value); setCpfRepetido(false); }} placeholder="000.000.000-00" className="mt-1" aria-invalid={cpfRepetido || undefined} aria-describedby={cpfRepetido ? "cpf-repetido cpf-dica" : "cpf-dica"} />
-                    {cpfRepetido && (
-                      <p id="cpf-repetido" role="alert" className="mt-1 text-sm font-medium text-destructive">
-                        O CPF não foi salvo: ele já está em outra conta. Os outros dados foram. Confira os números. Se o CPF é seu, escreva para <EmailContato />.
-                      </p>
-                    )}
-                    <p id="cpf-dica" className="mt-1 text-xs text-muted-foreground">
-                      {documento
-                        ? "Sua conta foi criada com CNPJ. Agora pedimos também o CPF de quem responde por ela."
-                        : "Sua conta está sem CPF: o do cadastro já estava em outra. Informe o de quem responde por ela."}
-                    </p>
-                  </div>
-                )}
+                <div>
+                  <Label htmlFor="perfil-cpf" className="text-xs text-muted-foreground">CPF</Label>
+                  <Input id="perfil-cpf" value={cpfOculto(documento)} disabled aria-describedby="cpf-dica" className="mt-1 bg-muted/50" />
+                  <p id="cpf-dica" className="mt-1 text-xs text-muted-foreground">Para corrigir o CPF, escreva para <EmailContato />.</p>
+                </div>
                 <div>
                   <Label htmlFor="cnpj" className="text-xs text-muted-foreground">CNPJ (se tiver)</Label>
                   <Input id="cnpj" inputMode="numeric" value={cnpj} onChange={(e) => setCnpj(e.target.value)} placeholder="00.000.000/0000-00" className="mt-1" />

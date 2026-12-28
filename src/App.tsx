@@ -11,6 +11,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import LinkDoEmailVencido from "@/components/LinkDoEmailVencido";
+import CadastroIncompleto from "@/components/CadastroIncompleto";
 import { LimiteDaTela } from "@/components/LimiteDeErro";
 import TituloDaAba from "@/components/TituloDaAba";
 const Index = lazy(() => import("./pages/Index")); /*import Index from "./pages/Index";*/
@@ -22,6 +23,7 @@ const Painel = lazy(() => import("./pages/Painel"));
 const Perfil = lazy(() => import("./pages/Perfil"));
 const Login = lazy(() => import("./pages/Login"));
 const Cadastro = lazy(() => import("./pages/Cadastro"));
+const CompletarCadastro = lazy(() => import("./pages/CompletarCadastro"));
 const EsqueciSenha = lazy(() => import("./pages/EsqueciSenha"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Privacidade = lazy(() => import("./pages/Privacidade"));
@@ -49,6 +51,7 @@ const App = () => (
         <AuthProvider>
           <TituloDaAba />
           <LinkDoEmailVencido />
+          <CadastroIncompleto />
           <LimiteDaTela>
           <Suspense fallback={<Carregando />}>
             <Routes>
@@ -60,6 +63,7 @@ const App = () => (
               <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />
               <Route path="/login" element={<Login />} />
               <Route path="/cadastro" element={<Cadastro />} />
+              <Route path="/completar-cadastro" element={<CompletarCadastro />} />
               <Route path="/esqueci-senha" element={<EsqueciSenha />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacidade" element={<Privacidade />} />

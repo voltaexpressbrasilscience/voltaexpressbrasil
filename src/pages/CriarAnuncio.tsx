@@ -24,7 +24,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { tiposVeiculo, tiposCarroceria, categoriasCarga, estados } from "@/lib/catalogos";
 import { criarAnuncioVeiculo, criarAnuncioCarga, carregarBaseVolta, hojeISO } from "@/lib/anuncio-service";
 import AvisoPiso from "@/components/AvisoPiso";
-import AvisoSemCpf from "@/components/AvisoSemCpf";
 import CidadeAutocomplete from "@/components/CidadeAutocomplete";
 import { calcularRota, type RotaCalculada } from "@/lib/rota-service";
 import { useValorReferenciaKm, formatarValorKm } from "@/lib/config-service";
@@ -244,7 +243,6 @@ const CriarAnuncioPage = () => {
             <p className="text-muted-foreground">Anuncie o caminhão com a rota que você vai fazer, ou a carga que precisa enviar. O anúncio aparece na hora para o outro lado.</p>
           </div>
 
-          <AvisoSemCpf />
           <Tabs value={tipoAnuncio} onValueChange={(v) => setTipoAnuncio(v as "V" | "C")}>
             <TabsList className="mb-6 grid w-full grid-cols-2">
               <TabsTrigger value="V" className="gap-2"><Truck className="h-4 w-4" aria-hidden="true" />Tenho caminhão</TabsTrigger>

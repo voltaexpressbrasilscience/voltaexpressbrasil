@@ -15,7 +15,7 @@ interface Politica { nome: string; tabela: string; acao: string; papeis: string[
 interface Funcao { args: string; privilegio: boolean; caminhoFixo: boolean; gatilho: boolean; abertaA: Set<string> }
 
 // ---------- Exceções, cada uma com o motivo ----------
-const TABELA_SEM_POLITICA = ["vt_rota_cache"]; // cache de rotas, de uso interno
+const TABELA_SEM_POLITICA = ["vt_rota_cache", "vt_tentativa_documento"]; // cache de rotas e contagem de tentativas: só as funções do banco usam
 /** Funções com privilégio que o visitante pode chamar, ou que não são chamadas por pessoas. */
 const FUNCAO_ABERTA: Record<string, string> = {
   vt_buscar_municipios: "autocompletar da cidade, usado pelo visitante antes do login; só lê nomes de município",

@@ -1,13 +1,14 @@
 /*
  * fluxo-completo.test.tsx — o caminho principal da plataforma, do começo ao fim, com o App de verdade (C3 e C11 do MVP).
  * 1. A empresa entra e publica a carga; o caminhoneiro entra, acha essa carga no Match e abre o WhatsApp de quem publicou.
- * 2. Quem chega sem conta se cadastra, entra, anuncia a ida e, pelo Painel, anuncia a volta do mesmo caminhão.
+ * 2. Quem chega sem conta pede o link, termina o cadastro, sai, entra com a senha criada, anuncia a ida e, pelo Painel, anuncia a volta do mesmo caminhão.
  * Nenhuma tela, serviço ou rota é trocada: só a rede é simulada, por um banco de memória que guarda o que as telas enviam.
  * O que não está aqui: a conta do match (é SQL, roda no banco), o mapa do Google e a aparência (isso pede navegador).
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import App from "@/App";
+import { supabase } from "@/integrations/supabase/client";
 
 const EMPRESA = { id: "11111111-1111-4111-8111-111111111111", email: "empresa@teste.local", tipo: "E", nome: "Empresa Teste", telefone: ["32", "98888", "7777"].join("") };
 const MOTORISTA = { id: "22222222-2222-4222-8222-222222222222", email: "motorista@teste.local", tipo: "C", nome: "Motorista Teste", telefone: ["32", "97777", "6666"].join("") };
@@ -27,12 +28,13 @@ let publicados: Publicado[] = [];
 let interesses: { anuncio: unknown; score: unknown; de: string }[] = [];
 let foraDoBanco: string[] = [];
 let cadastros: Dados[] = [];
+const pedidosDeLink: Dados[] = [];
 
 const base64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const usuario = (c: typeof EMPRESA) => ({ id: c.id, aud: "authenticated", role: "authenticated", email: c.email, app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" });
 const sessao = (c: typeof EMPRESA) => {
   const exp = Math.floor(Date.now() / 1000) + 3600;
-  return { access_token: `${base64({ alg: "HS256", typ: "JWT" })}.${base64({ sub: c.id, exp, role: "authenticated" })}.falsa`, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "falso", user: usuario(c) };
+  return { access_token: `${base64({ alg: "HS256", typ: "JWT" })}.${base64({ sub: c.id, exp, role: "authenticated" })}.assinaturafalsa1`, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "falso", user: usuario(c) };
 };
 /** Quem fez o pedido, pelo token: é assim que o banco de verdade sabe. */
 const quemPede = (h: Headers) => {
@@ -45,7 +47,7 @@ const quemPede = (h: Headers) => {
 };
 
 const TABELAS: Record<string, (eu?: typeof EMPRESA) => Dados[]> = {
-  vt_usuario: () => CONTAS.map((c) => ({ user_id: c.id, nome: c.nome, tipo_usuario: c.tipo, email: c.email, telefone: c.telefone })),
+  vt_usuario: () => CONTAS.map((c) => ({ user_id: c.id, nome: c.nome, tipo_usuario: c.tipo, email: c.email, telefone: c.telefone, cadastro_completo_em: (c as { incompleta?: boolean }).incompleta ? null : "2026-01-01T00:00:00Z" })),
   vt_anuncio: () => publicados.map((p) => ({
     id: p.id, tipo_anuncio: p.tipo, valor_sugerido: p.valor, data_disponivel_inicio: p.data_inicio, data_disponivel_fim: p.data_fim, created_at: "2026-12-01T00:00:00Z",
     veiculo_id: p.tipo === "V" ? `v-${p.placa}` : null, mercadoria_id: p.tipo === "C" ? `m-${p.id}` : null, origem_id: `o-${p.id}`, destino_id: `d-${p.id}`, user_id: p.dono, status: p.status, distancia_km: null,
@@ -60,6 +62,11 @@ const TABELAS: Record<string, (eu?: typeof EMPRESA) => Dados[]> = {
 };
 
 const FUNCOES: Record<string, (p: Dados, eu: typeof EMPRESA) => unknown> = {
+  vt_completar_cadastro: (p, eu) => {
+    cadastros.push(p);
+    Object.assign(eu, { nome: p.p_nome, tipo: p.p_tipo, telefone: p.p_telefone, incompleta: false });
+    return "ok";
+  },
   vt_criar_anuncio: ({ p }, eu) => {
     const id = `anuncio-${publicados.length + 1}`;
     publicados.push({ ...(p as Dados), id, dono: eu.id, status: "ATIVO" });
@@ -99,15 +106,15 @@ async function rede(entrada: RequestInfo | URL, opcoes: RequestInit = {}): Promi
   const eu = quemPede(cabecalhos);
   if (url.pathname === "/auth/v1/token") {
     const conta = CONTAS.find((c) => c.email === dados.email);
-    return conta && dados.password === SENHA ? responder(sessao(conta)) : responder({ code: "invalid_credentials", msg: "Invalid login credentials" }, 400);
+    return conta && dados.password === ((conta as { senha?: string }).senha ?? SENHA) ? responder(sessao(conta)) : responder({ code: "invalid_credentials", msg: "Invalid login credentials" }, 400);
   }
-  if (url.pathname === "/auth/v1/signup") {
-    // No banco, um gatilho cria o perfil a partir destes dados. Sem sessão na resposta: a pessoa ainda entra pelo login.
-    const perfil = dados.data as Record<string, string>;
-    cadastros.push(dados);
-    const nova = { id: "33333333-3333-4333-8333-333333333333", email: String(dados.email), tipo: perfil.tipo_usuario, nome: perfil.nome, telefone: perfil.telefone };
-    CONTAS.push(nova);
-    return responder(usuario(nova));
+  if (url.pathname === "/auth/v1/otp") {
+    pedidosDeLink.push(dados);
+    return responder({});
+  }
+  if (url.pathname === "/auth/v1/user" && eu) {
+    if (opcoes.method === "PUT") Object.assign(eu, { senha: dados.password });
+    return responder(usuario(eu));
   }
   if (url.pathname === "/auth/v1/logout") return responder(null, 204);
   if (url.pathname.startsWith("/functions/")) return responder({ error: "sem chave" }, 503); // sem Google: o app segue pelas cidades
@@ -228,14 +235,25 @@ describe("caminho principal: da carga publicada ao contato", () => {
     // O link da landing já traz a persona marcada.
     window.history.pushState({}, "", "/cadastro?perfil=caminhao");
     render(<App />);
-    await screen.findByLabelText("Nome completo do responsável", {}, { timeout: 8000 });
-    expect(screen.getByRole("radio", { name: /tenho caminhão/i })).toBeChecked();
-    const nova = { id: "", email: "nova@teste.local", tipo: "C", nome: "Pessoa Nova", telefone: ["32", "96666", "5555"].join("") };
-    campo("Nome completo do responsável", nova.nome);
-    campo("CPF", "529.982.247-25");
+    const nova = { id: "33333333-3333-4333-8333-333333333333", email: "nova@teste.local", tipo: "C", nome: "Usuário", telefone: "", incompleta: true };
+    await screen.findByLabelText("E-mail", {}, { timeout: 8000 });
     campo("E-mail", nova.email);
-    campo("WhatsApp com DDD", nova.telefone);
-    campo("Senha", SENHA);
+    fireEvent.click(screen.getByRole("button", { name: "Receber o link" }));
+    await titulo("Abra seu e-mail");
+    expect(pedidosDeLink).toEqual([expect.objectContaining({ email: nova.email, create_user: true })]);
+    expect(JSON.stringify(pedidosDeLink)).not.toMatch(/password|documento/);
+
+    // O link do e-mail abre a sessão. De qualquer tela, a pessoa cai na que falta.
+    CONTAS.push(nova);
+    const { access_token, refresh_token } = sessao(nova);
+    await act(async () => { await supabase.auth.setSession({ access_token, refresh_token }); });
+    await titulo("Termine seu cadastro");
+    expect(window.location.pathname).toBe("/completar-cadastro");
+    expect(await screen.findByRole("radio", { name: /tenho caminhão/i })).toBeChecked(); // veio do link da landing
+    campo("Nome completo do responsável", "Pessoa Nova");
+    campo("CPF", "529.982.247-25");
+    campo("WhatsApp com DDD", ["32", "96666", "5555"].join(""));
+    campo("Senha", "senha-criada-agora");
     const criar = () => fireEvent.click(screen.getByRole("button", { name: "Criar minha conta" }));
     // Sem o aceite, nada vai ao banco.
     criar();
@@ -243,13 +261,13 @@ describe("caminho principal: da carga publicada ao contato", () => {
     expect(cadastros).toEqual([]);
     fireEvent.click(screen.getByRole("checkbox"));
     criar();
-    await titulo("Confirme seu e-mail");
-    fireEvent.click(screen.getByRole("link", { name: "Entre" }));
-    await titulo("Entrar na plataforma");
-    expect(cadastros).toHaveLength(1);
-    expect(cadastros[0].data).toMatchObject({ tipo_usuario: "C", documento: "52998224725", aceite_privacidade: "true", versao_politica: expect.any(String), versao_termos: expect.any(String) });
-    await entrar(nova);
     await waitFor(() => expect(window.location.pathname).toBe("/"), { timeout: 8000 });
+    expect(cadastros).toEqual([expect.objectContaining({ p_tipo: "C", p_cpf: "52998224725", p_versao_politica: expect.any(String), p_versao_termos: expect.any(String) })]);
+
+    // Sai e entra com a senha que acabou de criar.
+    await act(async () => { await supabase.auth.signOut(); });
+    expect((await supabase.auth.signInWithPassword({ email: nova.email, password: SENHA })).error).not.toBeNull();
+    await act(async () => { await supabase.auth.signInWithPassword({ email: nova.email, password: "senha-criada-agora" }); });
 
     // A ida: Juiz de Fora para São Paulo.
     await waitFor(() => irPeloMenu(/anunciar/i), { timeout: 8000 });

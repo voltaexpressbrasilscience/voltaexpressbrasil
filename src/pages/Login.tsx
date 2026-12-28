@@ -55,7 +55,8 @@ const LoginPage = () => {
           <CardContent>
             {linkVencido && (
               <p role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-                O link do e-mail venceu ou já foi usado. Entre com seu e-mail e senha: se a conta ainda não estiver confirmada, você pode pedir outro link aqui.
+                O link do e-mail venceu ou já foi usado. Se você já criou a senha, entre por aqui. Se não,{" "}
+                <Link to="/cadastro" className="inline-flex min-h-6 items-center font-medium underline underline-offset-2">peça outro link</Link>.
               </p>
             )}
             <form onSubmit={handleSubmit} className="space-y-4">

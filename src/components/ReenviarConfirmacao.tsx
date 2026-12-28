@@ -1,15 +1,14 @@
 /*
- * ReenviarConfirmacao.tsx — pede outro e-mail de confirmação da conta.
- * Usado no fim do cadastro e no login de quem ainda não confirmou.
+ * ReenviarConfirmacao.tsx — pede outro link por e-mail para criar a conta ou terminar o cadastro.
+ * Usado no cadastro, em /completar-cadastro e no login de quem ainda não confirmou.
  * Espera 1 minuto entre os pedidos, como o Supabase. O botão continua com o foco e com o mesmo nome
  * enquanto espera: a contagem fica fora dele, para o leitor de tela não repetir o botão a cada segundo.
  */
 import { useEffect, useState } from "react";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { mensagemErro } from "@/lib/erros";
-import { urlDoSite } from "@/lib/site-url";
+import { pedirLink } from "@/lib/link-do-cadastro";
 
 export const ESPERA_S = 60;
 
@@ -41,7 +40,7 @@ const ReenviarConfirmacao = ({ email, acabouDeSair = false }: Props) => {
     if (enviando || faltam > 0) return;
     setEnviando(true);
     setResposta(null);
-    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: urlDoSite("/") } });
+    const { error } = await pedirLink(email);
     setEnviando(false);
     if (!error || /security purposes|rate limit|too many requests/i.test(error.message)) comecarEspera();
     setResposta(

@@ -312,6 +312,7 @@ export type Database = {
           aceite_privacidade_em: string | null
           aceite_termos_em: string | null
           ativo: boolean
+          cadastro_completo_em: string | null
           cnpj: string | null
           created_at: string
           documento: string | null
@@ -330,6 +331,7 @@ export type Database = {
           aceite_privacidade_em?: string | null
           aceite_termos_em?: string | null
           ativo?: boolean
+          cadastro_completo_em?: string | null
           cnpj?: string | null
           created_at?: string
           documento?: string | null
@@ -348,6 +350,7 @@ export type Database = {
           aceite_privacidade_em?: string | null
           aceite_termos_em?: string | null
           ativo?: boolean
+          cadastro_completo_em?: string | null
           cnpj?: string | null
           created_at?: string
           documento?: string | null
@@ -413,6 +416,10 @@ export type Database = {
           nome: string
           user_id: string
         }[]
+      }
+      vt_completar_cadastro: {
+        Args: { p_nome: string; p_tipo: string; p_telefone: string; p_cpf: string; p_cnpj: string; p_versao_politica: string; p_versao_termos: string }
+        Returns: string
       }
       vt_criar_anuncio: { Args: { p: Json }; Returns: string }
       vt_encerrar_anuncio: {

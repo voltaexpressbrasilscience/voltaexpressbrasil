@@ -71,6 +71,15 @@ FROM (VALUES
 ) AS u(email, nome, tipo, cpf, cnpj)
 WHERE NOT EXISTS (SELECT 1 FROM auth.users a WHERE a.email = u.email);
 
+-- Desde a v3.4, o gatilho cria o perfil vazio. Aqui ele recebe os dados da lista acima; sem isto, a conta não anuncia.
+UPDATE public.vt_usuario p SET
+  nome = a.raw_user_meta_data->>'nome', tipo_usuario = a.raw_user_meta_data->>'tipo_usuario',
+  telefone = a.raw_user_meta_data->>'telefone', documento = a.raw_user_meta_data->>'documento',
+  cnpj = NULLIF(a.raw_user_meta_data->>'cnpj', ''), aceite_privacidade_em = now(),
+  versao_politica = a.raw_user_meta_data->>'versao_politica', cadastro_completo_em = now()
+FROM auth.users a
+WHERE a.id = p.user_id AND a.email LIKE 'demo-u%@veb-demo.invalid' AND p.cadastro_completo_em IS NULL;
+
 
 -- -------------------------------------------------------------------------------------
 -- BLOCO 2 — Popular (apaga e recria os anúncios de U5 a U8)

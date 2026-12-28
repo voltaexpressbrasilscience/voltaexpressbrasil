@@ -25,7 +25,7 @@ vi.mock("@/integrations/supabase/client", () => ({
           banco.responder = ok;
         });
       },
-      resend: async (dados: { email: string }) => {
+      signInWithOtp: async (dados: { email: string }) => {
         banco.reenvios.push(dados);
         return { error: null };
       },

@@ -16,6 +16,7 @@ export const TITULOS: Record<string, string> = {
   "/perfil": `Meu perfil | ${MARCA}`,
   "/login": `Entrar | ${MARCA}`,
   "/cadastro": `Criar conta | ${MARCA}`,
+  "/completar-cadastro": `Terminar o cadastro | ${MARCA}`,
   "/esqueci-senha": `Recuperar senha | ${MARCA}`,
   "/reset-password": `Redefinir senha | ${MARCA}`,
   "/privacidade": `Política de Privacidade | ${MARCA}`,

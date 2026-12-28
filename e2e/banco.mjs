@@ -6,7 +6,7 @@ const dia = (n) => { const d = new Date(Date.now() + n * 864e5); return new Date
 const user = { id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", role: "authenticated", email: EMAIL, app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const exp = () => Math.floor(Date.now() / 1000) + 3600;
-const sessao = () => ({ access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, exp: exp(), role: "authenticated" })}.falsa`, token_type: "bearer", expires_in: 3600, expires_at: exp(), refresh_token: "falso", user });
+const sessao = () => ({ access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, exp: exp(), role: "authenticated" })}.assinaturafalsa1`, token_type: "bearer", expires_in: 3600, expires_at: exp(), refresh_token: "falso", user });
 
 export const novoEstado = () => ({
   chamadas: [], cortadas: [],
@@ -16,13 +16,18 @@ const carga = () => ({ anuncio_id: "carga-1", origem_cidade: "São Paulo", orige
 
 export async function simular(context, est) {
   const tabelas = {
-    vt_usuario: () => [{ user_id: user.id, nome: "Motorista Teste", tipo_usuario: "C", telefone: "32999990000", email: EMAIL, foto_url: null, foto_veiculo_url: null, documento: est.semCpf ? null : "52998224725", cnpj: null, aceite_privacidade_em: est.semAceite ? null : "2026-01-01T00:00:00Z", aceite_termos_em: est.semAceite ? null : "2026-01-01T00:00:00Z" }],
+    vt_usuario: () => [{ user_id: user.id, nome: "Motorista Teste", tipo_usuario: "C", telefone: "32999990000", email: EMAIL, foto_url: null, foto_veiculo_url: null, documento: est.incompleto ? null : "52998224725", cadastro_completo_em: est.incompleto ? null : "2026-01-01T00:00:00Z", cnpj: null, aceite_privacidade_em: est.semAceite ? null : "2026-01-01T00:00:00Z", aceite_termos_em: est.semAceite ? null : "2026-01-01T00:00:00Z" }],
     vt_localizacao: () => [{ id: "jf", cidade: "Juiz de Fora", estado: "MG", latitude: -21.76, longitude: -43.35 }, { id: "sp", cidade: "São Paulo", estado: "SP", latitude: -23.55, longitude: -46.63 }],
     vt_veiculo: () => [{ id: "v1", placa: "ABC1D23", tipo_veiculo: "Truck", capacidade_peso_kg: 14000, capacidade_volume_m3: 45 }],
     vt_carroceria: () => [{ veiculo_id: "v1", tipo_carroceria: "Baú", refrigerado: false }],
     vt_anuncio: () => est.anuncios,
   };
   const funcoes = {
+    vt_completar_cadastro: () => {
+      const resposta = est.respostas?.shift() ?? "ok";
+      if (resposta === "ok") est.incompleto = false;
+      return resposta;
+    },
     vt_criar_anuncio: ({ p }) => {
       est.anuncios.unshift({ ...est.anuncios[0], id: "volta-1", origem_id: p.origem_cidade === "São Paulo" ? "sp" : "jf", destino_id: p.destino_cidade === "São Paulo" ? "sp" : "jf", data_disponivel_inicio: p.data_inicio, data_disponivel_fim: p.data_fim });
       return "volta-1";
@@ -44,6 +49,7 @@ export async function simular(context, est) {
     let dados = null; try { dados = q.postDataJSON(); } catch { /* sem corpo */ }
     est.chamadas.push({ metodo: q.method(), rota: u.pathname, dados });
     if (u.pathname === "/auth/v1/token") return dados?.email === EMAIL && dados?.password === SENHA ? json(sessao()) : json({ code: "invalid_credentials", msg: "Invalid login credentials" }, 400);
+    if (u.pathname === "/auth/v1/otp") return json({});
     if (u.pathname.startsWith("/auth/v1/user")) return json(user);
     if (u.pathname.startsWith("/functions/")) return json({ error: "sem chave" }, 503);
     const fn = u.pathname.match(/^\/rest\/v1\/rpc\/(.+)$/)?.[1];
@@ -54,6 +60,11 @@ export async function simular(context, est) {
     return json((q.headers().accept ?? "").includes("vnd.pgrst.object") ? linhas[0] ?? null : linhas);
   });
 }
+/** O endereço que o link do e-mail abre, com a sessão no hash, como o Supabase manda. */
+export const linkDoEmail = (rota = "/completar-cadastro") => {
+  const s = sessao();
+  return `${rota}#access_token=${s.access_token}&expires_at=${s.expires_at}&expires_in=3600&refresh_token=falso&token_type=bearer&type=signup`;
+};
 export async function entrar(page) {
   await page.goto("/login");
   await page.locator('input[type="email"]').fill(EMAIL);

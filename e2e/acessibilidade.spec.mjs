@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { simular, novoEstado, entrar } from "./banco.mjs";
 
-const PUBLICAS = ["/", "/login", "/cadastro", "/esqueci-senha", "/reset-password", "/privacidade", "/termos", "/rota-que-nao-existe"];
+const PUBLICAS = ["/", "/login", "/cadastro", "/completar-cadastro", "/esqueci-senha", "/reset-password", "/privacidade", "/termos", "/rota-que-nao-existe"];
 const COM_LOGIN = ["/buscar", "/criar-anuncio", "/matching", "/painel", "/perfil"];
 
 test.use({ reducedMotion: "reduce" });

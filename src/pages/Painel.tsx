@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import AvisoSemCpf from "@/components/AvisoSemCpf";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -138,7 +137,6 @@ const PainelPage = () => {
             </Button>
           </div>
 
-          <AvisoSemCpf />
           {erroCarga && (
             <div role="alert" className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-foreground">

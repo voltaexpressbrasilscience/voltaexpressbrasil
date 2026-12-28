@@ -12,7 +12,6 @@ const { banco, sessao, avisos } = vi.hoisted(() => {
   const banco = {
     linha: {} as Record<string, unknown>,
     resposta: { data: null, error: null } as Resposta,
-    recusaCpf: false, // o CPF é de outra conta
     gravacoes: [] as Array<{ tabela: string; dados: Record<string, unknown>; filtro: [string, string]; colunas: string }>,
     from: (tabela: string) => ({
       select: () => ({ eq: () => ({ single: async () => ({ data: banco.linha, error: null }), maybeSingle: async () => ({ data: banco.linha, error: null }) }) }),
@@ -20,7 +19,6 @@ const { banco, sessao, avisos } = vi.hoisted(() => {
         eq: (coluna: string, valor: string) => ({
           select: async (colunas: string) => {
             banco.gravacoes.push({ tabela, dados, filtro: [coluna, valor], colunas });
-            if (banco.recusaCpf && "documento" in dados) return { data: null, error: { message: 'duplicate key value violates unique constraint "vt_usuario_documento_key"' } };
             return banco.resposta;
           },
         }),
@@ -67,7 +65,6 @@ beforeEach(() => {
     aceite_privacidade_em: "2026-10-28T12:00:00Z", aceite_termos_em: "2026-11-09T12:00:00Z", foto_url: null, foto_veiculo_url: null,
   };
   banco.resposta = { data: [{ user_id: "u1" }], error: null };
-  banco.recusaCpf = false;
   banco.gravacoes = [];
   avisos.length = 0;
 });
@@ -115,56 +112,16 @@ describe("Perfil: salvar", () => {
     expect(banco.gravacoes).toEqual([]);
   });
 
-  it("conta antiga, só com CNPJ: sem o CPF salva o resto e lembra dele; com o CPF, grava os aceites marcados", async () => {
-    Object.assign(banco.linha, { documento: CNPJ, aceite_privacidade_em: null, aceite_termos_em: null });
+  it("marcando os aceites que faltam, grava as versões; o CPF fica travado", async () => {
+    Object.assign(banco.linha, { aceite_privacidade_em: null, aceite_termos_em: null });
     const salvar = await abrir();
-    fireEvent.click(salvar);
-    await waitFor(() => expect(avisos).toEqual([["certo", "Perfil atualizado!", "Ainda falta o CPF do responsável."]]));
-    expect(Object.keys(banco.gravacoes[0].dados).sort()).toEqual(["cnpj", "telefone"]);
-    banco.gravacoes = [];
-
-    escrever(/CPF do responsável/, "529.982.247-2");
-    fireEvent.click(salvar);
-    expect(avisos[1][1]).toMatch(/^CPF inválido/);
-    expect(banco.gravacoes).toEqual([]);
-
-    escrever(/CPF do responsável/, "529.982.247-25");
+    expect(screen.getByLabelText("CPF")).toBeDisabled();
+    expect(screen.getByLabelText("CPF")).toHaveAccessibleDescription(/^Para corrigir o CPF, escreva para .+@/);
     for (const caixa of screen.getAllByRole("checkbox")) fireEvent.click(caixa);
     fireEvent.click(salvar);
     await waitFor(() => expect(banco.gravacoes).toHaveLength(1));
-    expect(banco.gravacoes[0].dados).toMatchObject({ documento: CPF, versao_politica: VERSAO_POLITICA, versao_termos: VERSAO_TERMOS });
-    expect(await screen.findByDisplayValue("***.982.247-**")).toBeInTheDocument();
-  });
-
-  it("conta sem CPF: com o CPF de outra conta, salva o WhatsApp, explica o que faltou e deixa corrigir", async () => {
-    banco.linha.documento = null;
-    const salvar = await abrir();
-    const campo = screen.getByLabelText(/CPF do responsável/);
-    expect(campo).toHaveAccessibleDescription("Sua conta está sem CPF: o do cadastro já estava em outra. Informe o de quem responde por ela.");
-
-    banco.recusaCpf = true;
-    escrever(/WhatsApp com DDD/, "(32) 98888-7777");
-    escrever(/CPF do responsável/, CPF);
-    fireEvent.click(salvar);
-    const alerta = await screen.findByRole("alert");
-    expect(alerta).toHaveTextContent(/^O CPF não foi salvo: ele já está em outra conta\. Os outros dados foram\. Confira os números\. Se o CPF é seu, escreva para .+@/);
-    expect(campo).toHaveFocus();
-    expect(campo).toHaveAttribute("aria-invalid", "true");
-    expect(avisos).toEqual([]);
-    expect(banco.gravacoes.map((g) => g.dados)).toEqual([{ telefone: "32988887777", cnpj: null, documento: CPF }, { telefone: "32988887777", cnpj: null }]);
-
-    // se o resto também falhar, não diz que salvou
-    banco.resposta = { data: null, error: { message: "Failed to fetch" } };
-    fireEvent.click(salvar);
-    await waitFor(() => expect(avisos).toHaveLength(1));
-    expect(avisos[0][1]).toBe("Não foi possível salvar");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    banco.resposta = { data: [{ user_id: "u1" }], error: null };
-    banco.recusaCpf = false;
-    escrever(/CPF do responsável/, "111.444.777-35");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    fireEvent.click(salvar);
-    expect(await screen.findByDisplayValue("***.444.777-**")).toBeInTheDocument();
+    expect(banco.gravacoes[0].dados).toMatchObject({ versao_politica: VERSAO_POLITICA, versao_termos: VERSAO_TERMOS });
+    expect(banco.gravacoes[0].dados).not.toHaveProperty("documento");
   });
 
   it("sem marcar o aceite, não grava aceite nenhum", async () => {
@@ -187,13 +144,6 @@ describe("Mudar a situação do anúncio", () => {
     render(<MemoryRouter><PainelPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: /Pausar/ }));
     await waitFor(() => expect(avisos).toEqual([["erro", "Não foi possível alterar o anúncio", NADA_GRAVADO]]));
-  });
-
-  it.each([[null, true], [CPF, false], [CNPJ, false]])("no Painel, com CPF %s, o aviso aparece: %s", async (documento, aparece) => {
-    banco.linha.documento = documento;
-    render(<MemoryRouter><PainelPage /></MemoryRouter>);
-    await screen.findByRole("button", { name: /Pausar/ });
-    await waitFor(() => expect(screen.queryAllByRole("link", { name: "Veja no seu perfil" })).toHaveLength(aparece ? 1 : 0));
   });
 
   it("se nenhuma linha mudou, falha em vez de dizer que deu certo", async () => {
