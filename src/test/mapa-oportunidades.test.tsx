@@ -6,11 +6,12 @@
  */
 import { useEffect, type ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import type { AnuncioCompleto } from "@/lib/anuncio-service";
 
 const g = vi.hoisted(() => ({
   carregado: true,
+  erro: undefined as Error | undefined,
   carregou: vi.fn(),
   enquadrou: vi.fn(),
 }));
@@ -18,7 +19,7 @@ const g = vi.hoisted(() => ({
 vi.mock("@react-google-maps/api", () => ({
   useJsApiLoader: () => {
     g.carregou();
-    return { isLoaded: g.carregado };
+    return { isLoaded: g.carregado, loadError: g.erro };
   },
   GoogleMap: ({ children, onLoad }: { children: ReactNode; onLoad?: (m: unknown) => void }) => {
     useEffect(() => {
@@ -69,6 +70,7 @@ const carregarComChave = async (chave: string) => {
 describe("mapa das oportunidades", () => {
   beforeEach(() => {
     g.carregado = true;
+    g.erro = undefined;
     g.carregou.mockClear();
     g.enquadrou.mockClear();
     vi.stubGlobal("google", {
@@ -89,7 +91,8 @@ describe("mapa das oportunidades", () => {
   it("sem chave, mostra o aviso e não carrega o Google", async () => {
     const Mapa = await carregarComChave("");
     render(<Mapa anuncios={LISTA} />);
-    expect(screen.getByText("Mapa indisponível neste ambiente")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("O mapa não está disponível agora");
+    expect(document.body.textContent).not.toMatch(/VITE_|chave/);
     expect(g.carregou).not.toHaveBeenCalled();
     expect(screen.queryByTestId("mapa")).not.toBeInTheDocument();
   });
@@ -100,6 +103,29 @@ describe("mapa das oportunidades", () => {
     render(<Mapa anuncios={LISTA} />);
     expect(g.carregou).toHaveBeenCalled();
     expect(screen.queryByTestId("mapa")).not.toBeInTheDocument();
+  });
+
+  it.each(["o script não veio", "o Google recusou a chave", "o Google demorou"])("%s: manda para a lista em vez de girar sem fim", async (caso) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      g.carregado = caso === "o Google recusou a chave";
+      const Mapa = await carregarComChave("chave-de-teste");
+      if (caso === "o script não veio") g.erro = new Error("sem rede");
+      render(<Mapa anuncios={LISTA} />);
+      if (caso === "o Google recusou a chave") {
+        expect(screen.getByTestId("mapa")).toBeInTheDocument();
+        act(() => (window as unknown as { gm_authFailure: () => void }).gm_authFailure());
+      }
+      if (caso === "o Google demorou") {
+        act(() => { vi.advanceTimersByTime(9_900); });
+        expect(screen.queryByRole("status")).toBeNull();
+        act(() => { vi.advanceTimersByTime(200); });
+      }
+      expect(screen.getByRole("status")).toHaveTextContent(/não está disponível agora.*estão na lista/);
+      expect(screen.queryByTestId("mapa")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("um ponto por anúncio com coordenadas, com a cor do tipo, e conta os sem coordenadas", async () => {

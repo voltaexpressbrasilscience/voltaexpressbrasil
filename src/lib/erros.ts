@@ -6,6 +6,8 @@
  * são mantidas como estão: foram escritas para o usuário.
  */
 
+import { SENHA_MINIMA } from "@/lib/senha";
+
 type ErroComMensagem = { message?: unknown; code?: unknown };
 
 /** Pega o texto do erro, seja Error, erro do Supabase ({ message, code }) ou string. */
@@ -23,7 +25,10 @@ const TRADUCOES: Array<[RegExp, string]> = [
   [/user already registered|already been registered/i, "Já existe uma conta com este e-mail. Entre ou recupere a senha."],
   [/vt_usuario_documento_key|duplicate key.*documento/i, "Este CPF já está cadastrado. Entre com a conta existente ou recupere a senha."],
   [/vt_usuario_cnpj|duplicate key.*cnpj/i, "Este CNPJ já está ligado a outra conta."],
-  [/password should be at least|password.*(short|characters)/i, "A senha precisa ter pelo menos 6 caracteres."],
+  [/password should be at least|password.*(short|characters)/i, `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`],
+  [/password is known to be weak|easy to guess/i, "Esta senha é fácil de adivinhar. Escolha outra."],
+  // O gatilho que cria o perfil falhou; o caso conhecido é o CPF que já tem conta, e o Supabase não diz qual foi.
+  [/database error saving new user/i, "Confira o CPF: ele pode já ter uma conta. Se tiver, entre com ela ou recupere a senha."],
   [/same.*password|new password should be different/i, "A nova senha precisa ser diferente da atual."],
   [/rate limit|too many requests|security purposes/i, "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."],
   [/jwt expired|invalid jwt|refresh token/i, "Sua sessão expirou. Entre de novo para continuar."],
@@ -35,6 +40,10 @@ const TRADUCOES: Array<[RegExp, string]> = [
 
 /** O banco respondeu sem erro, mas não alterou nenhuma linha (por exemplo, a sessão venceu). */
 export const NADA_GRAVADO = "Nada foi alterado. Saia, entre de novo e tente outra vez.";
+
+/** A conta existe e a senha está certa, mas falta abrir o link do e-mail. */
+export const faltaConfirmarEmail = (err: unknown) =>
+  (err as ErroComMensagem | null)?.code === "email_not_confirmed" || /email not confirmed/i.test(textoDoErro(err));
 
 /** Mensagem pronta para o usuário. `padrao` é usado quando o erro não é reconhecido. */
 export function mensagemErro(err: unknown, padrao = "Algo deu errado. Tente de novo em instantes."): string {

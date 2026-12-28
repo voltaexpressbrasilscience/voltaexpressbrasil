@@ -243,6 +243,8 @@ describe("caminho principal: da carga publicada ao contato", () => {
     expect(cadastros).toEqual([]);
     fireEvent.click(screen.getByRole("checkbox"));
     criar();
+    await titulo("Confirme seu e-mail");
+    fireEvent.click(screen.getByRole("link", { name: "Entre" }));
     await titulo("Entrar na plataforma");
     expect(cadastros).toHaveLength(1);
     expect(cadastros[0].data).toMatchObject({ tipo_usuario: "C", documento: "52998224725", aceite_privacidade: "true", versao_politica: expect.any(String), versao_termos: expect.any(String) });

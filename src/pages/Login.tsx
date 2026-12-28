@@ -1,34 +1,40 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogIn, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { toast } from "sonner";
+import ReenviarConfirmacao from "@/components/ReenviarConfirmacao";
 import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
 import { supabase } from "@/integrations/supabase/client";
-import { mensagemErro } from "@/lib/erros";
+import { faltaConfirmarEmail, mensagemErro } from "@/lib/erros";
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const linkVencido = (useLocation().state as { linkVencido?: boolean } | null)?.linkVencido === true;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erro, setErro] = useState("");
+  // O e-mail da tentativa recusada por falta de confirmação: o reenvio vai para ele, mesmo que o campo mude.
+  const [emailSemConfirmar, setEmailSemConfirmar] = useState("");
   const emailRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setErro("");
+    setEmailSemConfirmar("");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
       // O erro fica embaixo do formulário e o foco volta ao e-mail (P35).
       setErro(mensagemErro(error));
+      if (faltaConfirmarEmail(error)) setEmailSemConfirmar(email);
       emailRef.current?.focus();
     } else {
       toast.success("Login realizado com sucesso!");
@@ -47,6 +53,11 @@ const LoginPage = () => {
             <p className="text-sm text-muted-foreground">Acesse sua conta VoltaExpress</p>
           </CardHeader>
           <CardContent>
+            {linkVencido && (
+              <p role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                O link do e-mail venceu ou já foi usado. Entre com seu e-mail e senha: se a conta ainda não estiver confirmada, você pode pedir outro link aqui.
+              </p>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <Label htmlFor="login-email">E-mail</Label>
@@ -108,6 +119,11 @@ const LoginPage = () => {
                 {loading ? "Entrando..." : "Entrar"}
               </Button>
             </form>
+            {emailSemConfirmar && (
+              <div className="mt-4">
+                <ReenviarConfirmacao email={emailSemConfirmar} />
+              </div>
+            )}
             <p className="mt-6 text-center text-sm text-muted-foreground">
               Não tem conta?{" "}
               <Link to="/cadastro" className="font-medium text-accent-texto hover:underline">

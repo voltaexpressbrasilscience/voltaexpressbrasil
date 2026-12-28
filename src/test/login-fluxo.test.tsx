@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 const { banco, avisos } = vi.hoisted(() => ({
   banco: {
     chamadas: [] as unknown[],
+    reenvios: [] as { email: string }[],
     responder: (_v: { error: unknown }) => {},
   },
   avisos: { sucesso: [] as string[] },
@@ -23,6 +24,10 @@ vi.mock("@/integrations/supabase/client", () => ({
         return new Promise((ok) => {
           banco.responder = ok;
         });
+      },
+      resend: async (dados: { email: string }) => {
+        banco.reenvios.push(dados);
+        return { error: null };
       },
     },
   },
@@ -80,6 +85,24 @@ describe("Login com o banco simulado", () => {
     expect(banco.chamadas).toHaveLength(2);
     await act(async () => banco.responder({ error: null }));
     expect(await screen.findByText("home")).toBeInTheDocument();
+  });
+
+  it("conta sem confirmar: oferece outro e-mail, para o endereço que tentou entrar", async () => {
+    abrir();
+    entrar();
+    await act(async () => banco.responder({ error: { code: "email_not_confirmed", message: "Email not confirmed" } }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Confirme seu e-mail/);
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "outro" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar o e-mail de novo" }));
+    expect(await screen.findByText(/^Pedido feito/)).toBeInTheDocument();
+    expect(banco.reenvios.map((r) => r.email)).toEqual([EMAIL]);
+  });
+
+  it("senha errada não oferece o reenvio", async () => {
+    abrir();
+    entrar();
+    await act(async () => banco.responder({ error: { message: "Invalid login credentials" } }));
+    expect(screen.queryByRole("button", { name: /de novo/ })).toBeNull();
   });
 
   it("tem os caminhos para recuperar a senha e para criar conta", () => {

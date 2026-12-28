@@ -4,6 +4,7 @@
  * R1: a aba inicial segue a persona do cadastro (C → Veículo, E → Carga); as duas continuam disponíveis.
  * v3: cidade com sugestões do IBGE (M3); "Anunciar a volta" (Q5) pré-preenche com ?volta=<id do anúncio de ida>;
  * a referência de valor usa o R$/km do tipo de veículo, quando cadastrado (Q6).
+ * Sem a distância automática, a pessoa pode digitar os km: servem só para a referência e o aviso do piso, e não são gravados.
  */
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -32,6 +33,9 @@ import { pisosPossiveis, referenciaComPiso } from "@/lib/frete/referencia";
 
 /* Converte o texto do campo numérico em número ou undefined. */
 const numero = (v: string) => (v ? Number(v) : undefined);
+
+/* Teto da distância digitada: acima disso é erro de digitação. */
+const KM_MAXIMO = 9999;
 
 /* Página de criação de anúncio. */
 const CriarAnuncioPage = () => {
@@ -65,9 +69,12 @@ const CriarAnuncioPage = () => {
   const [dataFim, setDataFim] = useState("");
   const [valorSugerido, setValorSugerido] = useState("");
   const [rota, setRota] = useState<RotaCalculada | null>(null);
+  const [semDistancia, setSemDistancia] = useState(false);
+  const [kmDigitado, setKmDigitado] = useState("");
+  const kmInformado = semDistancia && Number(kmDigitado) >= 1 && Number(kmDigitado) <= KM_MAXIMO ? Number(kmDigitado) : undefined;
   const valorKm = useValorReferenciaKm(tipoAnuncio === "V" ? tipoVeiculo : null);
   // A referência nunca fica abaixo do piso mínimo da ANTT (P49).
-  const viagem = { tipoAnuncio, km: rota?.distanciaKm, valorKm, dataISO: hojeISO(), tipoVeiculo, categoria: categoriaCarga };
+  const viagem = { tipoAnuncio, km: rota?.distanciaKm ?? kmInformado, valorKm, dataISO: hojeISO(), tipoVeiculo, categoria: categoriaCarga };
   const referencia = referenciaComPiso(viagem);
   // Carreta de 5 ou 6 eixos: um valor para cada. Quem escolhe um diz quantos eixos tem, e o aviso passa a usar só esse piso.
   const [eixosEscolhidos, setEixosEscolhidos] = useState<{ tipo: string; eixos: number } | null>(null);
@@ -131,6 +138,9 @@ const CriarAnuncioPage = () => {
 
   useEffect(() => {
     setRota(null);
+    setSemDistancia(false);
+    setKmDigitado("");
+    setCalculatingRoute(false);
     if (!origemCidade || !origemEstado || !destinoCidade || !destinoEstado) return;
     let ativo = true;
     const timer = setTimeout(async () => {
@@ -138,6 +148,7 @@ const CriarAnuncioPage = () => {
       const r = await calcularRota({ cidade: origemCidade, uf: origemEstado }, { cidade: destinoCidade, uf: destinoEstado });
       if (ativo) {
         setRota(r);
+        setSemDistancia(!r);
         setCalculatingRoute(false);
       }
     }, 800);
@@ -404,7 +415,19 @@ const CriarAnuncioPage = () => {
                       </span>
                     </div>
                   )}
+                  {semDistancia && !calculatingRoute && (
+                    <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                      Não achamos a distância desta viagem agora. Digite os quilômetros para ver o valor de referência e o piso mínimo da ANTT. Você também pode publicar sem isso.
+                    </p>
+                  )}
                 </div>
+                {semDistancia && !calculatingRoute && (
+                  <div>
+                    <Label htmlFor="km-digitado">Distância da viagem em km (opcional)</Label>
+                    <Input id="km-digitado" type="number" min={1} max={KM_MAXIMO} step="any" inputMode="decimal" placeholder="480" className="mt-1" aria-describedby="km-dica" value={kmDigitado} onChange={(e) => setKmDigitado(e.target.value)} />
+                    <p id="km-dica" className="mt-1 text-xs text-muted-foreground">Conte só esta viagem, da coleta até a entrega. O número serve para esta conta e não aparece no anúncio.</p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 

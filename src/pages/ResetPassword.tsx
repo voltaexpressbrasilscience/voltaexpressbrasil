@@ -11,6 +11,7 @@ import logo from "@/assets/logo-volta-express.webp";
 import { supabase } from "@/integrations/supabase/client";
 import { mensagemErro } from "@/lib/erros";
 import { comLimite } from "@/lib/limite-de-espera";
+import { SENHA_MINIMA } from "@/lib/senha";
 import { erroNoLink, estadoInicial, textoDoErro, type EstadoRecuperacao } from "@/lib/recuperacao-senha";
 
 /* C8: o sinal é só para quem vê; a palavra diz o mesmo a quem ouve. */
@@ -58,7 +59,7 @@ const ResetPassword = () => {
 
   const getPasswordStrength = (pw: string) => {
     let score = 0;
-    if (pw.length >= 8) score++;
+    if (pw.length >= SENHA_MINIMA) score++;
     if (/[A-Z]/.test(pw)) score++;
     if (/[0-9]/.test(pw)) score++;
     if (/[^A-Za-z0-9]/.test(pw)) score++;
@@ -70,7 +71,7 @@ const ResetPassword = () => {
 
   const strength = getPasswordStrength(password);
   const passwordsMatch = password === confirmPassword;
-  const isValid = password.length >= 8 && passwordsMatch;
+  const isValid = password.length >= SENHA_MINIMA && passwordsMatch;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,17 +160,17 @@ const ResetPassword = () => {
                     type="password"
                     autoComplete="new-password"
                     aria-describedby={password ? "requisitos-da-senha" : "regra-da-senha"}
-                    placeholder="Mínimo 8 caracteres"
+                    placeholder={`Mínimo ${SENHA_MINIMA} caracteres`}
                     className="pl-10"
                     required
-                    minLength={8}
+                    minLength={SENHA_MINIMA}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
                 {password.length === 0 && (
                   <p id="regra-da-senha" className="mt-2 text-xs text-muted-foreground">
-                    Use 8 caracteres ou mais. Letra maiúscula, número e caractere especial deixam a senha mais forte.
+                    Use {SENHA_MINIMA} caracteres ou mais. Letra maiúscula, número e caractere especial deixam a senha mais forte.
                   </p>
                 )}
                 {password.length > 0 && (
@@ -184,7 +185,7 @@ const ResetPassword = () => {
                       <span className="text-xs text-muted-foreground"><span className="sr-only">Força da senha: </span>{strength.label}</span>
                     </div>
                     <ul className="space-y-0.5 text-xs text-muted-foreground">
-                      <Requisito ok={password.length >= 8}>Mínimo 8 caracteres</Requisito>
+                      <Requisito ok={password.length >= SENHA_MINIMA}>{`Mínimo ${SENHA_MINIMA} caracteres`}</Requisito>
                       <Requisito ok={/[A-Z]/.test(password)}>Letra maiúscula</Requisito>
                       <Requisito ok={/[0-9]/.test(password)}>Número</Requisito>
                       <Requisito ok={/[^A-Za-z0-9]/.test(password)}>Caractere especial</Requisito>

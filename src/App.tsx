@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import LinkDoEmailVencido from "@/components/LinkDoEmailVencido";
 import { LimiteDaTela } from "@/components/LimiteDeErro";
 import TituloDaAba from "@/components/TituloDaAba";
 const Index = lazy(() => import("./pages/Index")); /*import Index from "./pages/Index";*/
@@ -47,6 +48,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <TituloDaAba />
+          <LinkDoEmailVencido />
           <LimiteDaTela>
           <Suspense fallback={<Carregando />}>
             <Routes>

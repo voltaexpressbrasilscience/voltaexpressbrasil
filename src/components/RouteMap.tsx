@@ -1,7 +1,7 @@
 /*
  * RouteMap.tsx — mapa do trajeto (Google Maps JS no navegador).
  * Chave: VITE_GOOGLE_MAPS_BROWSER_KEY (restrita por domínio no Google Cloud). Sem chave no código (v3, T1.1):
- * se a variável não estiver configurada, mostra um cartão com o link do trajeto no Google Maps, que não precisa de chave.
+ * se a variável não estiver configurada, ou se o Google falhar, mostra um cartão com o link do trajeto no Google Maps, que não precisa de chave.
  *
  * Match v3:
  * - M1: com a rota gravada (polyline), desenha direto, sem pedir outra rota ao Google (antes: 1 chamada paga por abertura).
@@ -11,10 +11,11 @@
  */
 import SetaDoTrajeto from "@/components/SetaDoTrajeto";
 import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { GoogleMap, useJsApiLoader, DirectionsRenderer, Marker, Polyline, Circle } from "@react-google-maps/api";
+import { GoogleMap, DirectionsRenderer, Marker, Polyline, Circle } from "@react-google-maps/api";
 import { MapPin, Navigation, Loader2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { useMapaGoogle } from "@/lib/mapa-google";
 import { decodificarPolyline, larguraFaixaPx, limites, type Ponto } from "@/lib/geo";
 import { faixaScore } from "@/lib/matching-service";
 
@@ -108,7 +109,7 @@ function icone(cor: string, cheio: boolean, escala: number): google.maps.Symbol 
 
 const RouteMapGoogle = (props: RouteMapProps) => {
   const { origemCidade, origemEstado, destinoCidade, destinoEstado, distanceKm, polyline, pontos, raioKm, centro } = props;
-  const { isLoaded } = useJsApiLoader({ googleMapsApiKey: GOOGLE_MAPS_KEY });
+  const { pronto, falhou } = useMapaGoogle(GOOGLE_MAPS_KEY);
   const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const caminho = useMemo(() => (polyline ? decodificarPolyline(polyline) : []), [polyline]);
@@ -148,7 +149,7 @@ const RouteMapGoogle = (props: RouteMapProps) => {
   }, [enquadrar]);
 
   useEffect(() => {
-    if (!isLoaded || !usaDirections) return;
+    if (!pronto || !usaDirections) return;
     const service = new google.maps.DirectionsService();
     service.route(
       {
@@ -163,7 +164,7 @@ const RouteMapGoogle = (props: RouteMapProps) => {
         }
       }
     );
-  }, [isLoaded, usaDirections, origemCidade, origemEstado, destinoCidade, destinoEstado]);
+  }, [pronto, usaDirections, origemCidade, origemEstado, destinoCidade, destinoEstado]);
 
   const handleMarkPosition = () => {
     if (!navigator.geolocation) {
@@ -182,7 +183,8 @@ const RouteMapGoogle = (props: RouteMapProps) => {
     );
   };
 
-  if (!isLoaded) {
+  if (falhou) return <RouteMapSemChave {...props} />;
+  if (!pronto) {
     return (
       <div className="flex h-full items-center justify-center bg-muted/30 rounded-lg">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />

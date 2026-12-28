@@ -3,9 +3,10 @@
  * v3: persona "Tenho caminhão" / "Tenho carga" (mesmos nomes da landing); CPF sempre obrigatório,
  * CNPJ opcional; aceite obrigatório da Política de Privacidade, gravado com data e versão.
  * v3.2: CPF, CNPJ e WhatsApp validados (src/lib/documentos.ts); o aceite inclui os Termos de Uso.
+ * Com a confirmação de e-mail ligada no Supabase, o fim do cadastro manda abrir o e-mail e deixa pedir outro.
  * A persona pode vir da URL: /cadastro?perfil=caminhao ou /cadastro?perfil=carga.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { UserPlus, Mail, Lock, User, Phone, FileText, Building2, Truck, Package, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,11 +15,14 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { toast } from "sonner";
+import EmailContato from "@/components/EmailContato";
+import ReenviarConfirmacao from "@/components/ReenviarConfirmacao";
 import Header from "@/components/Header";
 import logo from "@/assets/logo-volta-express.webp";
 import { supabase } from "@/integrations/supabase/client";
 import { urlDoSite } from "@/lib/site-url";
 import { mensagemErro } from "@/lib/erros";
+import { SENHA_MINIMA } from "@/lib/senha";
 import { PERSONAS, personaDoSlug, type CodigoPersona } from "@/lib/personas";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
 import { erroDocumentos, soDigitos, whatsappParaGravar } from "@/lib/documentos";
@@ -51,6 +55,13 @@ const CadastroPage = () => {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erros, setErros] = useState<Partial<Record<Campo, string>>>({});
   const [erroGeral, setErroGeral] = useState("");
+  const [confirmar, setConfirmar] = useState(false);
+  const tituloRef = useRef<HTMLHeadingElement>(null);
+
+  // O formulário sai da tela: o foco vai ao título novo, para o leitor de tela anunciar a mudança.
+  useEffect(() => {
+    if (confirmar) tituloRef.current?.focus();
+  }, [confirmar]);
 
   const marcar = (campo: Campo, extra?: string) => ({
     "aria-invalid": erros[campo] ? true : undefined,
@@ -77,7 +88,7 @@ const CadastroPage = () => {
     }
     setLoading(true);
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -103,8 +114,14 @@ const CadastroPage = () => {
     }
 
     // O perfil (vt_usuario) é criado pelo gatilho handle_new_user no banco.
-    toast.success("Conta criada!", { description: "Agora é só entrar com seu e-mail e senha." });
-    setTimeout(() => navigate("/login"), 1500);
+    // Sem sessão, o Supabase espera a confirmação do e-mail. Ele responde igual quando o e-mail já tem conta.
+    if (!data?.session) {
+      window.scrollTo(0, 0);
+      setConfirmar(true);
+      return;
+    }
+    toast.success("Conta criada!");
+    navigate("/");
   };
 
   return (
@@ -114,9 +131,26 @@ const CadastroPage = () => {
         <Card className="w-full max-w-lg border-border shadow-elevated">
           <CardHeader className="items-center pb-2 text-center">
             <img src={logo} alt="Volta Express Brasil" className="mb-4 h-14 w-auto" />
-            <h1 className="text-2xl font-semibold leading-none tracking-tight">Criar conta</h1>
-            <p className="text-sm text-muted-foreground">Cadastro gratuito. Depois dele, você já pode anunciar.</p>
+            <h1 ref={tituloRef} tabIndex={-1} className="text-2xl font-semibold leading-none tracking-tight focus:outline-none">
+              {confirmar ? "Confirme seu e-mail" : "Criar conta"}
+            </h1>
+            {!confirmar && <p className="text-sm text-muted-foreground">Cadastro gratuito. Depois dele, você já pode anunciar.</p>}
           </CardHeader>
+          {confirmar ? (
+          <CardContent className="space-y-5">
+            <p>
+              Falta um passo. Abra o e-mail que enviamos para <strong className="[overflow-wrap:anywhere]">{email}</strong> e toque no link para ativar a conta.
+            </p>
+            <p className="text-sm text-muted-foreground">Não chegou em alguns minutos? Veja a pasta de spam ou peça outro.</p>
+            <ReenviarConfirmacao email={email} />
+            <p className="text-sm text-muted-foreground">
+              Já tinha conta com este e-mail?{" "}
+              <Link to="/login" className="inline-flex min-h-6 items-center font-medium text-primary underline underline-offset-2">Entre</Link> ou{" "}
+              <Link to="/esqueci-senha" className="inline-flex min-h-6 items-center font-medium text-primary underline underline-offset-2">recupere a senha</Link>.
+            </p>
+            <p className="text-sm text-muted-foreground">O e-mail acima está errado? Escreva para <EmailContato />.</p>
+          </CardContent>
+          ) : (
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-5">
               <fieldset>
@@ -203,7 +237,7 @@ const CadastroPage = () => {
                 <Label htmlFor="senha">Senha</Label>
                 <div className="relative mt-1">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                  <Input id="senha" type={mostrarSenha ? "text" : "password"} autoComplete="new-password" placeholder="Mínimo de 6 caracteres" className="pl-10 pr-12" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <Input id="senha" type={mostrarSenha ? "text" : "password"} autoComplete="new-password" placeholder={`Mínimo de ${SENHA_MINIMA} caracteres`} className="pl-10 pr-12" required minLength={SENHA_MINIMA} aria-describedby="senha-dica" value={password} onChange={(e) => setPassword(e.target.value)} />
                   <button
                     type="button"
                     className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -213,6 +247,7 @@ const CadastroPage = () => {
                     {mostrarSenha ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
+                <p id="senha-dica" className="mt-1 text-xs text-muted-foreground">Use {SENHA_MINIMA} caracteres ou mais.</p>
               </div>
 
               <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-3">
@@ -249,6 +284,7 @@ const CadastroPage = () => {
               </Link>
             </p>
           </CardContent>
+          )}
         </Card>
       </main>
     </div>

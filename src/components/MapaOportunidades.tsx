@@ -1,12 +1,13 @@
 /*
  * MapaOportunidades.tsx — os anúncios ativos no mapa, agrupados por região (Match v3, M6).
  * Azul = caminhão (origem da viagem); laranja = carga (ponto de coleta). Clique abre o detalhe.
- * Usa as coordenadas já gravadas (sem chamar rotas do Google). Sem chave do mapa, mostra um aviso.
+ * Usa as coordenadas já gravadas (sem chamar rotas do Google). Sem chave, ou se o Google falhar, manda para a lista.
  */
 import { useCallback, useMemo, useState } from "react";
-import { GoogleMap, Marker, MarkerClusterer, useJsApiLoader } from "@react-google-maps/api";
+import { GoogleMap, Marker, MarkerClusterer } from "@react-google-maps/api";
 import { Loader2, MapPinOff } from "lucide-react";
 import type { AnuncioCompleto } from "@/lib/anuncio-service";
+import { useMapaGoogle } from "@/lib/mapa-google";
 import { limites, pontoDe } from "@/lib/geo";
 import AnuncioDetailDialog from "./AnuncioDetailDialog";
 
@@ -17,21 +18,19 @@ interface Props {
   anuncios: AnuncioCompleto[];
 }
 
-const MapaOportunidades = ({ anuncios }: Props) => {
-  if (!GOOGLE_MAPS_KEY) {
-    return (
-      <div className="flex h-[420px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-card p-6 text-center">
-        <MapPinOff className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <p className="font-medium text-foreground">Mapa indisponível neste ambiente</p>
-        <p className="text-sm text-muted-foreground">Configure a chave do mapa (VITE_GOOGLE_MAPS_BROWSER_KEY) ou use a lista.</p>
-      </div>
-    );
-  }
-  return <MapaGoogle anuncios={anuncios} />;
-};
+const MapaIndisponivel = () => (
+  <div role="status" className="flex h-[420px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-card p-6 text-center">
+    <MapPinOff className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+    <p className="font-medium text-foreground">O mapa não está disponível agora</p>
+    <p className="text-sm text-muted-foreground">Os mesmos anúncios estão na lista.</p>
+  </div>
+);
+
+const MapaOportunidades = ({ anuncios }: Props) =>
+  GOOGLE_MAPS_KEY ? <MapaGoogle anuncios={anuncios} /> : <MapaIndisponivel />;
 
 const MapaGoogle = ({ anuncios }: Props) => {
-  const { isLoaded } = useJsApiLoader({ googleMapsApiKey: GOOGLE_MAPS_KEY });
+  const { pronto, falhou } = useMapaGoogle(GOOGLE_MAPS_KEY);
   const [aberto, setAberto] = useState<AnuncioCompleto | null>(null);
   const comPonto = useMemo(
     () => anuncios.flatMap((a) => {
@@ -50,7 +49,8 @@ const MapaGoogle = ({ anuncios }: Props) => {
     [comPonto],
   );
 
-  if (!isLoaded) {
+  if (falhou) return <MapaIndisponivel />;
+  if (!pronto) {
     return (
       <div className="flex h-[420px] items-center justify-center rounded-lg bg-muted/30">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />

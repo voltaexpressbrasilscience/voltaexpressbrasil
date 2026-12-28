@@ -17,7 +17,9 @@ const { banco, avisos } = vi.hoisted(() => {
   } as unknown as typeof ResizeObserver;
   const banco = {
     chamadas: [] as unknown[],
-    resposta: { error: null as unknown },
+    reenvios: [] as unknown[],
+    resposta: { error: null } as { error: unknown; data?: { session: unknown } },
+    respostaReenvio: { error: null } as { error: unknown },
   };
   const avisos = { erros: [] as string[], sucessos: [] as string[] };
   return { banco, avisos };
@@ -29,6 +31,10 @@ vi.mock("@/integrations/supabase/client", () => ({
       signUp: async (dados: unknown) => {
         banco.chamadas.push(dados);
         return banco.resposta;
+      },
+      resend: async (dados: unknown) => {
+        banco.reenvios.push(dados);
+        return banco.respostaReenvio;
       },
     },
   },
@@ -66,6 +72,7 @@ const abrir = (url = "/cadastro") =>
     <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/cadastro" element={<CadastroPage />} />
+        <Route path="/" element={<p>home</p>} />
         <Route path="/login" element={<p>tela de login</p>} />
       </Routes>
     </MemoryRouter>,
@@ -87,8 +94,11 @@ const erroDo = (campo: string) => document.getElementById(`${campo}-erro`)?.text
 
 describe("Cadastro com o banco simulado", () => {
   beforeEach(() => {
+    vi.stubGlobal("scrollTo", () => {});
     banco.chamadas = [];
+    banco.reenvios = [];
     banco.resposta = { error: null };
+    banco.respostaReenvio = { error: null };
     avisos.erros = [];
     avisos.sucessos = [];
   });
@@ -122,13 +132,16 @@ describe("Cadastro com o banco simulado", () => {
     expect(banco.chamadas).toHaveLength(0);
   });
 
-  it("envia só números, a persona e as versões aceitas, e leva para o login", async () => {
+  it("envia só números, a persona e as versões aceitas, e manda abrir o e-mail", async () => {
     abrir("/cadastro?perfil=caminhao");
     preencher({ cpf: `${CPF.slice(0, 3)}.${CPF.slice(3, 6)}.${CPF.slice(6, 9)}-${CPF.slice(9)}` });
     enviar();
 
-    expect(await screen.findByText("tela de login", {}, { timeout: 3000 })).toBeInTheDocument();
-    expect(avisos.sucessos).toEqual(["Conta criada!"]);
+    const titulo = await screen.findByRole("heading", { name: "Confirme seu e-mail" });
+    expect(titulo).toHaveFocus();
+    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    expect(avisos.sucessos).toEqual([]); // ainda não dá para entrar: nada de "Conta criada"
+    expect(screen.getByRole("link", { name: "recupere a senha" })).toHaveAttribute("href", "/esqueci-senha");
     const [chamada] = banco.chamadas as { email: string; options: { data: Record<string, string> } }[];
     expect(chamada.email).toBe(EMAIL);
     expect(chamada.options.data).toMatchObject({
@@ -141,6 +154,39 @@ describe("Cadastro com o banco simulado", () => {
       versao_politica: VERSAO_POLITICA,
       versao_termos: VERSAO_TERMOS,
     });
+  });
+
+  it("o e-mail não chegou: pede outro, e diz quando o servidor recusa", async () => {
+    abrir("/cadastro?perfil=caminhao");
+    preencher();
+    enviar();
+    const botao = await screen.findByRole("button", { name: "Enviar o e-mail de novo" });
+    fireEvent.click(botao);
+    expect(await screen.findByText(/^Pedido feito/)).toBeInTheDocument();
+    expect(banco.reenvios).toEqual([{ type: "signup", email: EMAIL, options: { emailRedirectTo: expect.stringMatching(/^https?:.*\/$/) } }]);
+
+    banco.respostaReenvio = { error: { message: "For security purposes, you can only request this after 50 seconds." } };
+    fireEvent.click(botao);
+    expect(await screen.findByText(/Não foi possível enviar\. Muitas tentativas/)).toBeInTheDocument();
+  });
+
+  it("com a confirmação desligada, a conta já abre", async () => {
+    banco.resposta = { error: null, data: { session: {} } };
+    abrir("/cadastro?perfil=caminhao");
+    preencher();
+    enviar();
+    expect(await screen.findByText("home")).toBeInTheDocument();
+    expect(avisos.sucessos).toEqual(["Conta criada!"]);
+  });
+
+  it("pede 8 caracteres, e o CPF repetido não vira 'tente de novo'", async () => {
+    banco.resposta = { error: { message: "Database error saving new user" } };
+    abrir("/cadastro?perfil=caminhao");
+    expect(screen.getByLabelText("Senha")).toHaveAttribute("minlength", "8");
+    expect(screen.getByLabelText("Senha")).toHaveAccessibleDescription("Use 8 caracteres ou mais.");
+    preencher();
+    enviar();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Confira o CPF: ele pode já ter uma conta/);
   });
 
   it("erro do banco avisa e libera o botão de novo", async () => {
