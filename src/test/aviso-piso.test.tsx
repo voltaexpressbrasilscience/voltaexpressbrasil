@@ -2,7 +2,7 @@
  * aviso-piso.test.tsx — valor abaixo do piso da ANTT: a peça e a tela de anúncio com a rota simulada.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 const { estado, sessao, banco } = vi.hoisted(() => {
@@ -127,22 +127,29 @@ describe("AvisoPiso", () => {
   });
 });
 
-// As esperas somadas passam dos 5 s do limite comum; em máquina ocupada, o teste caía sem defeito na tela.
+// Relógio falso: a tela espera a rota e a pausa da digitação sem gastar tempo de verdade.
 describe("Publicar anúncio abaixo do piso", () => {
   beforeEach(() => {
     estado.rota = true;
     estado.tipo = "Truck";
     estado.valorKm = 6.5;
     estado.enviados = [];
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   });
-  const abrir = () => render(<MemoryRouter initialEntries={["/criar-anuncio?volta=ida-1"]}><CriarAnuncio /></MemoryRouter>);
+  afterEach(() => void vi.useRealTimers());
+  const passar = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const abrir = async () => {
+    render(<MemoryRouter initialEntries={["/criar-anuncio?volta=ida-1"]}><CriarAnuncio /></MemoryRouter>);
+    await passar(0); // a viagem de ida preenche o formulário
+    await passar(1000); // e a rota é calculada
+  };
 
   it("avisa ao digitar, some ao corrigir e não impede a publicação", async () => {
-    abrir();
-    await screen.findByRole("button", { name: /^Usar/ }, { timeout: 4000 });
+    await abrir();
     const valor = screen.getByLabelText("Valor (R$)");
     fireEvent.change(valor, { target: { value: "100" } });
-    expect(await screen.findByText(TEXTO, {}, { timeout: 3000 })).toBeInTheDocument();
+    await passar(PAUSA_MS);
+    expect(screen.getByText(TEXTO)).toBeInTheDocument();
     expect(valor).toHaveAccessibleDescription(TEXTO);
     expect(screen.getByText(TEXTO)).toHaveTextContent("caminhão de 3 eixos"); // Truck
 
@@ -151,47 +158,48 @@ describe("Publicar anúncio abaixo do piso", () => {
 
     fireEvent.change(valor, { target: { value: "100" } });
     fireEvent.submit(valor.closest("form")!);
-    await waitFor(() => expect(estado.enviados[0]).toMatchObject({ valorSugerido: 100 }));
-  }, 15000);
+    await passar(0);
+    expect(estado.enviados[0]).toMatchObject({ valorSugerido: 100 });
+  });
 
   // 480 km, carga geral: 5 eixos R$ 3.935,19; 6 eixos R$ 4.288,59.
   it.each(["Carreta", "Carreta estendida"])("%s: entre os pisos de 5 e de 6 eixos, avisa dos dois; ao escolher os eixos, usa só o dele", async (tipo) => {
     estado.tipo = tipo;
-    abrir();
-    const usar5 = await screen.findByRole("button", { name: /^5 eixos · R\$\s3\.940,00$/ }, { timeout: 4000 });
+    await abrir();
+    const usar5 = screen.getByRole("button", { name: /^5 eixos · R\$\s3\.940,00$/ });
     const valor = screen.getByLabelText("Valor (R$)");
     fireEvent.change(valor, { target: { value: "4000" } });
-    const aviso = await screen.findByText(TEXTO, {}, { timeout: 3000 });
-    expect(aviso).toHaveTextContent(/^Com 6 eixos, este valor.*4\.288,59.*3\.935,19/);
+    await passar(PAUSA_MS);
+    expect(screen.getByText(TEXTO)).toHaveTextContent(/^Com 6 eixos, este valor.*4\.288,59.*3\.935,19/);
 
     fireEvent.click(usar5); // a sugestão da tela não pode ser contrariada pelo aviso da tela
     expect(valor).toHaveValue(3940);
     expect(usar5).toHaveAttribute("aria-pressed", "true");
-    await new Promise((r) => setTimeout(r, PAUSA_MS + 200));
+    await passar(PAUSA_MS + 200);
     expect(screen.queryByText(TEXTO)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /^6 eixos · R\$\s4\.290,00$/ }));
     expect(valor).toHaveValue(4290);
     expect(usar5).toHaveAttribute("aria-pressed", "false");
     fireEvent.change(valor, { target: { value: "4000" } });
-    expect(await screen.findByText(TEXTO, {}, { timeout: 3000 })).toHaveTextContent("caminhão de 6 eixos");
-  }, 15000);
+    await passar(PAUSA_MS);
+    expect(screen.getByText(TEXTO)).toHaveTextContent("caminhão de 6 eixos");
+  });
 
   it("carreta com a referência acima dos dois pisos: um valor só, sem perguntar os eixos", async () => {
     estado.tipo = "Carreta";
     estado.valorKm = 10;
-    abrir();
-    expect(await screen.findByRole("button", { name: /^Usar R\$\s4\.800,00$/ }, { timeout: 4000 })).toBeInTheDocument();
+    await abrir();
+    expect(screen.getByRole("button", { name: /^Usar R\$\s4\.800,00$/ })).toBeInTheDocument();
     expect(screen.queryByText(/Quantos eixos/)).toBeNull();
-  }, 15000);
+  });
 
   it("sem rota calculada, não opina", async () => {
     estado.rota = false;
-    abrir();
-    await waitFor(() => expect(screen.getByLabelText("Data início")).toHaveValue("2027-01-10"));
-    await new Promise((r) => setTimeout(r, 1000));
+    await abrir();
+    expect(screen.getByLabelText("Data início")).toHaveValue("2027-01-10");
     fireEvent.change(screen.getByLabelText("Valor (R$)"), { target: { value: "100" } });
-    await new Promise((r) => setTimeout(r, PAUSA_MS + 200));
+    await passar(PAUSA_MS + 200);
     expect(screen.queryByText(TEXTO)).toBeNull();
   });
 });

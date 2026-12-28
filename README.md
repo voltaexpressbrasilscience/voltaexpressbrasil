@@ -8,7 +8,7 @@ Plataforma web que liga quem tem caminhão a quem tem carga, com foco no frete d
 
 - React 18 + TypeScript, com Vite
 - Tailwind CSS + shadcn/ui
-- Supabase: Postgres com RLS, Auth e Edge Functions (`route-distance`, `route-cities`)
+- Supabase: Postgres com RLS, Auth e Edge Function `route-distance` (a `route-cities` é antiga: nenhuma tela a usa, e ela não deve ser publicada)
 - Google Maps no navegador (mapa e rota)
 - Testes: Vitest + Testing Library (jsdom)
 
