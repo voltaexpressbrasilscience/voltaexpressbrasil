@@ -41,6 +41,9 @@ const TRADUCOES: Array<[RegExp, string]> = [
   [/invalid input syntax|violates check constraint|value too long/i, "Algum campo está com formato inválido. Revise os dados e tente de novo."],
 ];
 
+/** A pessoa já entrou e pôs no Perfil um CPF que é de outra conta. */
+export const cpfDeOutraConta = (err: unknown) => /vt_usuario_documento_key|duplicate key.*documento/i.test(textoDoErro(err));
+
 /** O banco respondeu sem erro, mas não alterou nenhuma linha (por exemplo, a sessão venceu). */
 export const NADA_GRAVADO = "Nada foi alterado. Saia, entre de novo e tente outra vez.";
 

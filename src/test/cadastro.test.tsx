@@ -143,6 +143,8 @@ describe("Cadastro com o banco simulado", () => {
     expect(screen.getByText(EMAIL)).toBeInTheDocument();
     expect(avisos.sucessos).toEqual([]); // ainda não dá para entrar: nada de "Conta criada"
     expect(screen.getByRole("link", { name: "recupere a senha" })).toHaveAttribute("href", "/esqueci-senha");
+    // o servidor ignora os dados e a senha do segundo cadastro: a tela diz isso a todos, sem dizer se a conta existe
+    expect(screen.getByText(/valem os dados e a senha da primeira vez/)).toBeInTheDocument();
     const [chamada] = banco.chamadas as { email: string; options: { data: Record<string, string> } }[];
     expect(chamada.email).toBe(EMAIL);
     expect(chamada.options.data).toMatchObject({
@@ -161,13 +163,14 @@ describe("Cadastro com o banco simulado", () => {
     abrir("/cadastro?perfil=caminhao");
     preencher();
     enviar();
-    const botao = await screen.findByRole("button", { name: /^Enviar de novo em \d+ s$/ });
+    const botao = await screen.findByRole("button", { name: "Enviar o e-mail de novo" });
+    expect(botao).toHaveAccessibleDescription(/^Dá para pedir outro em \d+ s\.$/);
     fireEvent.click(botao); // ainda na espera: não pede
     expect(banco.reenvios).toEqual([]);
     const relogio = vi.spyOn(Date, "now");
     const passarUmMinuto = async () => {
       relogio.mockReturnValue(Date.now() + 61_000);
-      expect(await screen.findByRole("button", { name: "Enviar o e-mail de novo" }, { timeout: 3000 })).toBe(botao);
+      await waitFor(() => expect(botao).toHaveAttribute("aria-disabled", "false"), { timeout: 3000 });
     };
     await passarUmMinuto();
     await act(async () => { fireEvent.click(botao); });

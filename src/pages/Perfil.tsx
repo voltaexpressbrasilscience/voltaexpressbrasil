@@ -13,7 +13,8 @@ import { toast } from "sonner";
 import { NADA_GRAVADO } from "@/lib/erros";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { mensagemErro } from "@/lib/erros";
+import { cpfDeOutraConta, mensagemErro } from "@/lib/erros";
+import EmailContato from "@/components/EmailContato";
 import { apagarFotoAnterior, descartarFotoNova, gravacaoRecusada } from "@/lib/foto-anterior";
 import { nomePersona } from "@/lib/personas";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
@@ -36,6 +37,7 @@ const PerfilPage = () => {
   const [tipoUsuario, setTipoUsuario] = useState("");
   const [documento, setDocumento] = useState("");
   const [cpfNovo, setCpfNovo] = useState("");
+  const [cpfRepetido, setCpfRepetido] = useState(false); // o CPF digitado é de outra conta
   const [cnpj, setCnpj] = useState("");
   const [aceiteEm, setAceiteEm] = useState<string | null>(null);
   const [aceiteAgora, setAceiteAgora] = useState(false);
@@ -71,7 +73,7 @@ const PerfilPage = () => {
         setNome(data.nome);
         setTelefone(data.telefone ?? "");
         setTipoUsuario(data.tipo_usuario);
-        setDocumento(data.documento);
+        setDocumento(data.documento ?? ""); // vazio: o CPF do cadastro já era de outra conta (v3.3)
         setCnpj(data.cnpj ?? "");
         setAceiteEm(data.aceite_privacidade_em);
         setFotoUrl(data.foto_url);
@@ -90,7 +92,8 @@ const PerfilPage = () => {
   const handleSave = async () => {
     if (!user) return;
     setSaving(true);
-    // Contas antigas: o CNPJ ficou no campo documento; aqui a pessoa informa o CPF (regra v3).
+    setCpfRepetido(false);
+    // Contas antigas: o CNPJ ficou no campo documento; aqui a pessoa informa o CPF (regra v3). Vale também para a conta sem CPF (v3.3).
     const precisaCpf = soDigitos(documento).length !== 11;
     if (precisaCpf && soDigitos(cpfNovo).length === 0) {
       setSaving(false);
@@ -123,6 +126,11 @@ const PerfilPage = () => {
       .eq("user_id", user.id)
       .select("user_id");
     setSaving(false);
+    if (precisaCpf && cpfDeOutraConta(error)) {
+      setCpfRepetido(true);
+      document.getElementById("cpf-novo")?.focus();
+      return;
+    }
     if (error || !gravado?.length) {
       toast.error("Não foi possível salvar", { description: error ? mensagemErro(error) : NADA_GRAVADO });
     } else {
@@ -326,8 +334,17 @@ const PerfilPage = () => {
                 ) : (
                   <div>
                     <Label htmlFor="cpf-novo" className="text-xs text-muted-foreground">CPF do responsável (obrigatório)</Label>
-                    <Input id="cpf-novo" inputMode="numeric" value={cpfNovo} onChange={(e) => setCpfNovo(e.target.value)} placeholder="000.000.000-00" className="mt-1" />
-                    <p className="mt-1 text-xs text-muted-foreground">Sua conta foi criada com CNPJ. Agora pedimos também o CPF de quem responde por ela.</p>
+                    <Input id="cpf-novo" inputMode="numeric" value={cpfNovo} onChange={(e) => { setCpfNovo(e.target.value); setCpfRepetido(false); }} placeholder="000.000.000-00" className="mt-1" aria-invalid={cpfRepetido || undefined} aria-describedby={cpfRepetido ? "cpf-repetido cpf-dica" : "cpf-dica"} />
+                    {cpfRepetido && (
+                      <p id="cpf-repetido" role="alert" className="mt-1 text-sm font-medium text-destructive">
+                        Nada foi salvo: este CPF já está em outra conta. Confira os números. Se o CPF é seu, escreva para <EmailContato />.
+                      </p>
+                    )}
+                    <p id="cpf-dica" className="mt-1 text-xs text-muted-foreground">
+                      {documento
+                        ? "Sua conta foi criada com CNPJ. Agora pedimos também o CPF de quem responde por ela."
+                        : "Sua conta está sem CPF. Informe o de quem responde por ela."}
+                    </p>
                   </div>
                 )}
                 <div>

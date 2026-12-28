@@ -16,7 +16,7 @@ const carga = () => ({ anuncio_id: "carga-1", origem_cidade: "São Paulo", orige
 
 export async function simular(context, est) {
   const tabelas = {
-    vt_usuario: () => [{ user_id: user.id, nome: "Motorista Teste", tipo_usuario: "C", telefone: "32999990000", email: EMAIL, foto_url: null, foto_veiculo_url: null, documento: "52998224725", cnpj: null, aceite_privacidade_em: est.semAceite ? null : "2026-01-01T00:00:00Z", aceite_termos_em: est.semAceite ? null : "2026-01-01T00:00:00Z" }],
+    vt_usuario: () => [{ user_id: user.id, nome: "Motorista Teste", tipo_usuario: "C", telefone: "32999990000", email: EMAIL, foto_url: null, foto_veiculo_url: null, documento: est.semCpf ? null : "52998224725", cnpj: null, aceite_privacidade_em: est.semAceite ? null : "2026-01-01T00:00:00Z", aceite_termos_em: est.semAceite ? null : "2026-01-01T00:00:00Z" }],
     vt_localizacao: () => [{ id: "jf", cidade: "Juiz de Fora", estado: "MG", latitude: -21.76, longitude: -43.35 }, { id: "sp", cidade: "São Paulo", estado: "SP", latitude: -23.55, longitude: -46.63 }],
     vt_veiculo: () => [{ id: "v1", placa: "ABC1D23", tipo_veiculo: "Truck", capacidade_peso_kg: 14000, capacidade_volume_m3: 45 }],
     vt_carroceria: () => [{ veiculo_id: "v1", tipo_carroceria: "Baú", refrigerado: false }],

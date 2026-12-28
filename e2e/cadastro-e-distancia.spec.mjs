@@ -49,7 +49,8 @@ for (const width of [320, 375, 1280]) {
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
     await semFalhas(page);
-    await expect(page.getByRole("button", { name: /^Enviar de novo em \d+ s$/ })).toBeVisible();
+    await expect(page.getByText(/^Dá para pedir outro em \d+ s\.$/)).toBeVisible();
+    await expect(page.getByText(/valem os dados e a senha da primeira vez/)).toBeVisible();
     await page.clock.fastForward(61_000);
     await page.getByRole("button", { name: "Enviar o e-mail de novo" }).click();
     await expect(page.getByText(/^Pedido feito/)).toBeVisible();
@@ -121,3 +122,28 @@ test("sem o mapa: aponta a lista, sem texto técnico", async ({ page, context })
   await expect(page.getByRole("button", { name: "Lista", exact: true })).toBeFocused();
   await expect(page.getByText("O mapa não está disponível agora")).toHaveCount(0);
 });
+
+for (const width of [320, 375, 1280]) {
+  test(`conta sem CPF a ${width} px: o painel leva ao Perfil, e o CPF de outra conta tem saída`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const est = novoEstado();
+    est.semCpf = true;
+    await simular(context, est);
+    await entrar(page);
+    await page.goto("/criar-anuncio");
+    await expect(page.getByText("Falta o CPF na sua conta.")).toBeVisible();
+    await page.goto("/painel");
+    await semFalhas(page);
+    await page.getByRole("link", { name: "Complete no seu perfil" }).click();
+    await context.route((u) => u.port === "54321" && u.pathname === "/rest/v1/vt_usuario", (r) =>
+      r.request().method() === "PATCH"
+        ? r.fulfill({ status: 409, headers: cabecalhos, json: { code: "23505", message: 'duplicate key value violates unique constraint "vt_usuario_documento_key"' } })
+        : r.fallback());
+    const campo = page.getByLabel(/CPF do responsável/);
+    await campo.fill("529.982.247-25");
+    await page.getByRole("button", { name: "Salvar Alterações" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "este CPF já está em outra conta" })).toBeInViewport();
+    await expect(campo).toBeFocused();
+    await semFalhas(page);
+  });
+}

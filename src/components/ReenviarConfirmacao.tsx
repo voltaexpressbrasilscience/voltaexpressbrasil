@@ -1,7 +1,8 @@
 /*
  * ReenviarConfirmacao.tsx — pede outro e-mail de confirmação da conta.
  * Usado no fim do cadastro e no login de quem ainda não confirmou.
- * Espera 1 minuto entre os pedidos, como o Supabase. O botão continua com o foco enquanto espera.
+ * Espera 1 minuto entre os pedidos, como o Supabase. O botão continua com o foco e com o mesmo nome
+ * enquanto espera: a contagem fica fora dele, para o leitor de tela não repetir o botão a cada segundo.
  */
 import { useEffect, useState } from "react";
 import { Mail } from "lucide-react";
@@ -52,10 +53,11 @@ const ReenviarConfirmacao = ({ email, acabouDeSair = false }: Props) => {
 
   return (
     <div>
-      <Button type="button" variant="outline" aria-disabled={enviando || faltam > 0} onClick={reenviar} className="min-h-11 w-full gap-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-70">
+      <Button type="button" variant="outline" aria-disabled={enviando || faltam > 0} aria-describedby={faltam > 0 ? "espera-do-reenvio" : undefined} onClick={reenviar} className="min-h-11 w-full gap-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-70">
         <Mail className="h-4 w-4" aria-hidden="true" />
-        {enviando ? "Enviando..." : faltam > 0 ? `Enviar de novo em ${faltam} s` : "Enviar o e-mail de novo"}
+        {enviando ? "Enviando..." : "Enviar o e-mail de novo"}
       </Button>
+      {faltam > 0 && <p id="espera-do-reenvio" className="mt-1 text-center text-sm text-muted-foreground">Dá para pedir outro em {faltam} s.</p>}
       <div role="status">
         {resposta && (
           <p className={`mt-2 text-sm font-medium ${resposta.ok ? "text-foreground" : "text-destructive"}`}>{resposta.texto}</p>

@@ -139,16 +139,16 @@ const CadastroPage = () => {
           {confirmar ? (
           <CardContent className="space-y-5">
             <p>
-              Falta um passo. Abra o e-mail que enviamos para <strong className="[overflow-wrap:anywhere]">{email}</strong> e abra o link para ativar a conta.
+              Falta um passo. Abra o e-mail que enviamos para <strong className="[overflow-wrap:anywhere]">{email}</strong> e use o link do e-mail para ativar a conta.
             </p>
             <p className="text-sm text-muted-foreground">Não chegou em alguns minutos? Veja a pasta de spam ou peça outro.</p>
             <ReenviarConfirmacao email={email} acabouDeSair />
             <p className="text-sm text-muted-foreground">
-              Já tinha conta com este e-mail?{" "}
+              Já tinha feito o cadastro com este e-mail, mesmo sem confirmar? Então valem os dados e a senha da primeira vez.{" "}
               <Link to="/login" className="inline-flex min-h-6 items-center font-medium text-primary underline underline-offset-2">Entre</Link> ou{" "}
               <Link to="/esqueci-senha" className="inline-flex min-h-6 items-center font-medium text-primary underline underline-offset-2">recupere a senha</Link>.
             </p>
-            <p className="text-sm text-muted-foreground">O e-mail acima está errado? Escreva para <EmailContato />.</p>
+            <p className="text-sm text-muted-foreground">O e-mail acima ou os dados da primeira vez estão errados? Escreva para <EmailContato />.</p>
           </CardContent>
           ) : (
           <CardContent>

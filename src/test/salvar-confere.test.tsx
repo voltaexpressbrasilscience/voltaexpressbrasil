@@ -14,7 +14,7 @@ const { banco, sessao, avisos } = vi.hoisted(() => {
     resposta: { data: null, error: null } as Resposta,
     gravacoes: [] as Array<{ tabela: string; dados: Record<string, unknown>; filtro: [string, string]; colunas: string }>,
     from: (tabela: string) => ({
-      select: () => ({ eq: () => ({ single: async () => ({ data: banco.linha, error: null }) }) }),
+      select: () => ({ eq: () => ({ single: async () => ({ data: banco.linha, error: null }), maybeSingle: async () => ({ data: banco.linha, error: null }) }) }),
       update: (dados: Record<string, unknown>) => ({
         eq: (coluna: string, valor: string) => ({
           select: async (colunas: string) => {
@@ -127,6 +127,28 @@ describe("Perfil: salvar", () => {
     expect(await screen.findByDisplayValue("***.982.247-**")).toBeInTheDocument();
   });
 
+  it("conta sem CPF: pede, explica o CPF que é de outra conta e deixa corrigir", async () => {
+    banco.linha.documento = null;
+    const salvar = await abrir();
+    const campo = screen.getByLabelText(/CPF do responsável/);
+    expect(campo).toHaveAccessibleDescription("Sua conta está sem CPF. Informe o de quem responde por ela.");
+
+    banco.resposta = { data: null, error: { message: 'duplicate key value violates unique constraint "vt_usuario_documento_key"' } };
+    escrever(/CPF do responsável/, CPF);
+    fireEvent.click(salvar);
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(/^Nada foi salvo: este CPF já está em outra conta\. Confira os números\. Se o CPF é seu, escreva para .+@/);
+    expect(campo).toHaveFocus();
+    expect(campo).toHaveAttribute("aria-invalid", "true");
+    expect(avisos).toEqual([]);
+
+    banco.resposta = { data: [{ user_id: "u1" }], error: null };
+    escrever(/CPF do responsável/, "111.444.777-35");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.click(salvar);
+    expect(await screen.findByDisplayValue("***.444.777-**")).toBeInTheDocument();
+  });
+
   it("sem marcar o aceite, não grava aceite nenhum", async () => {
     Object.assign(banco.linha, { aceite_privacidade_em: null, aceite_termos_em: null });
     fireEvent.click(await abrir());
@@ -147,6 +169,13 @@ describe("Mudar a situação do anúncio", () => {
     render(<MemoryRouter><PainelPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: /Pausar/ }));
     await waitFor(() => expect(avisos).toEqual([["erro", "Não foi possível alterar o anúncio", NADA_GRAVADO]]));
+  });
+
+  it.each([[null, true], [CPF, false], [CNPJ, false]])("no Painel, com CPF %s, o aviso aparece: %s", async (documento, aparece) => {
+    banco.linha.documento = documento;
+    render(<MemoryRouter><PainelPage /></MemoryRouter>);
+    await screen.findByRole("button", { name: /Pausar/ });
+    await waitFor(() => expect(screen.queryAllByRole("link", { name: "Complete no seu perfil" })).toHaveLength(aparece ? 1 : 0));
   });
 
   it("se nenhuma linha mudou, falha em vez de dizer que deu certo", async () => {
