@@ -314,7 +314,7 @@ export type Database = {
           ativo: boolean
           cnpj: string | null
           created_at: string
-          documento: string
+          documento: string | null
           foto_url: string | null
           foto_veiculo_url: string | null
           id: string
@@ -332,7 +332,7 @@ export type Database = {
           ativo?: boolean
           cnpj?: string | null
           created_at?: string
-          documento: string
+          documento?: string | null
           foto_url?: string | null
           foto_veiculo_url?: string | null
           id?: string
@@ -350,7 +350,7 @@ export type Database = {
           ativo?: boolean
           cnpj?: string | null
           created_at?: string
-          documento?: string
+          documento?: string | null
           foto_url?: string | null
           foto_veiculo_url?: string | null
           id?: string

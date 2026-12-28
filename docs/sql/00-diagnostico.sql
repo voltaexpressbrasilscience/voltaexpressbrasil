@@ -38,7 +38,9 @@ UNION ALL SELECT 'M3: pesos v3',             EXISTS (SELECT 1 FROM information_s
 -- novas da v3.2 (migrações 20261109120000 e 20261110120000):
 UNION ALL SELECT 'V3.2: peso e volume no banco', EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname='public' AND p.proname='vt_criar_anuncio' AND p.prosrc LIKE '%Informe o peso%')
 UNION ALL SELECT 'V3.2: aceite dos Termos',      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='vt_usuario'    AND column_name='aceite_termos_em')
-UNION ALL SELECT 'V3.2: cadastro grava Termos',  EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname='public' AND p.proname='handle_new_user' AND p.prosrc LIKE '%versao_termos%');
+UNION ALL SELECT 'V3.2: cadastro grava Termos',  EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname='public' AND p.proname='handle_new_user' AND p.prosrc LIKE '%versao_termos%')
+-- nova da v3.3 (migração 20261228190000):
+UNION ALL SELECT 'V3.3: CPF depois da confirmação', (SELECT count(*) FROM pg_trigger WHERE tgrelid = to_regclass('auth.users') AND tgname IN ('on_auth_user_email_confirmado', 'on_auth_user_ja_confirmado') AND tgenabled = 'O') = 2;
 
 -- 4. P1: visitante não pode ler vt_usuario (esperado: nenhuma política com "Public can view")
 SELECT policyname, cmd, roles FROM pg_policies

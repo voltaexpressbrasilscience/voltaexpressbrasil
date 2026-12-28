@@ -18,6 +18,7 @@ O SQL Editor mostra só o resultado do último comando: cole e rode um arquivo p
 | 3 | Match v3 | `supabase/migrations/20261029120000_m3_match_v3.sql` | as 4 linhas `M3` = `true` |
 | 4 | Peso e volume obrigatórios no banco | `supabase/migrations/20261109120000_v32_peso_volume_obrigatorio.sql` | `V3.2: peso e volume no banco` = `true` |
 | 5 | Aceite dos Termos de Uso | `supabase/migrations/20261110120000_v32_aceite_termos.sql` | `V3.2: aceite dos Termos` e `V3.2: cadastro grava Termos` = `true` |
+| 5b | CPF só depois de confirmar o e-mail | `supabase/migrations/20261228190000_v33_cpf_depois_da_confirmacao.sql` | `V3.3: CPF depois da confirmação` = `true` |
 | 6 | Municípios do IBGE | `docs/sql/05-importar-municipios.sql` (baixar o CSV, importar pelo Table Editor, blocos A, B e C) | bloco A mostra ~5.570 municípios |
 | 7 | Dados de demonstração | `docs/sql/02-popular-demo.sql`, blocos 0 → 1 → 2 → 3 | bloco 3: 11 linhas com `ok = true` |
 | 8 | Edge Function `route-distance` | `npx supabase functions deploy route-distance --project-ref <ref do DEV>` (ela usa também `supabase/functions/_shared/seguranca.ts`; no painel, colar só o `index.ts` não funciona) | buscar a mesma rota 2 vezes gera 1 linha em `vt_rota_cache` |
