@@ -81,9 +81,9 @@ Deno.serve(async (req) => {
 
     return responder(req, { cities });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error("route-cities error:", message);
-    return responder(req, { error: message }, 500);
+    // O texto do erro pode trazer o endereço da chamada, com a chave do Google: não vai para a resposta nem para o registro.
+    console.error("route-cities falhou:", err instanceof Error ? err.name : "erro");
+    return responder(req, { error: "Não foi possível calcular a rota agora" }, 500);
   }
 });
 
@@ -154,7 +154,7 @@ async function reverseGeocode(
       }
     }
   } catch (e) {
-    console.log(`Geocode error for ${lat},${lng}:`, e);
+    console.log(`Geocode error for ${lat},${lng}:`, e instanceof Error ? e.name : "erro");
   }
 }
 

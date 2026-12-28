@@ -20,7 +20,7 @@ O SQL Editor mostra só o resultado do último comando: cole e rode um arquivo p
 | 5 | Aceite dos Termos de Uso | `supabase/migrations/20261110120000_v32_aceite_termos.sql` | `V3.2: aceite dos Termos` e `V3.2: cadastro grava Termos` = `true` |
 | 6 | Municípios do IBGE | `docs/sql/05-importar-municipios.sql` (baixar o CSV, importar pelo Table Editor, blocos A, B e C) | bloco A mostra ~5.570 municípios |
 | 7 | Dados de demonstração | `docs/sql/02-popular-demo.sql`, blocos 0 → 1 → 2 → 3 | bloco 3: 11 linhas com `ok = true` |
-| 8 | Edge Function `route-distance` | `npx supabase functions deploy route-distance --project-ref <ref do DEV>` ou pelo painel (Edge Functions → colar `supabase/functions/route-distance/index.ts` → Deploy) | buscar a mesma rota 2 vezes gera 1 linha em `vt_rota_cache` |
+| 8 | Edge Function `route-distance` | `npx supabase functions deploy route-distance --project-ref <ref do DEV>` (ela usa também `supabase/functions/_shared/seguranca.ts`; no painel, colar só o `index.ts` não funciona) | buscar a mesma rota 2 vezes gera 1 linha em `vt_rota_cache` |
 
 Todas as migrações podem rodar mais de uma vez sem erro (`IF NOT EXISTS` / `CREATE OR REPLACE`). Se um passo falhar, pare e anote a mensagem: os seguintes dependem dele.
 

@@ -88,12 +88,12 @@ async function gravarCache(chave: string, r: Rota): Promise<void> {
 }
 
 Deno.serve(async (req) => {
-  const validacao = await validarRequisicao(req);
-  if ("erro" in validacao) return validacao.erro;
-  const { origin, destination } = validacao.dados;
-  const chave = chaveCache(origin, destination);
-
   try {
+    const validacao = await validarRequisicao(req);
+    if ("erro" in validacao) return validacao.erro;
+    const { origin, destination } = validacao.dados;
+    const chave = chaveCache(origin, destination);
+
     const emCache = await lerCache(chave);
     if (emCache) return responder(req, { ...emCache, cache: true });
 
@@ -130,8 +130,9 @@ Deno.serve(async (req) => {
     await gravarCache(chave, rota);
     return responder(req, { ...rota, cache: false });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Erro desconhecido";
-    return responder(req, { error: message }, 500);
+    // O texto do erro pode trazer o endereço da chamada, com a chave do Google: não vai para a resposta nem para o registro.
+    console.error("route-distance falhou:", err instanceof Error ? err.name : "erro");
+    return responder(req, { error: "Não foi possível calcular a rota agora" }, 500);
   }
 });
 
