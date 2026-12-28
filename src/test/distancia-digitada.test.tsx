@@ -73,8 +73,11 @@ describe("distância digitada", () => {
     expect(screen.getByText(/^Não achamos a distância/)).toBeInTheDocument();
     digitar("Valor (R$)", "100");
     expect(screen.queryByRole("button", { name: /^Usar/ })).toBeNull();
+    expect(screen.getByText(/o piso mínimo da ANTT não foi conferido/)).toBeInTheDocument();
 
     digitar(KM, "480");
+    expect(screen.getByText("Conta feita com 480 km, distância informada por quem anuncia.")).toBeInTheDocument();
+    expect(screen.queryByText(/não foi conferido/)).toBeNull();
     expect(screen.getByRole("button", { name: /^Usar/ })).toBeInTheDocument();
     // O mesmo piso da rota automática de 480 km, com 3 eixos.
     expect(await screen.findByText(/abaixo do piso mínimo da ANTT.*3\.046,36/, {}, { timeout: 3000 })).toBeInTheDocument();
@@ -102,6 +105,7 @@ describe("distância digitada", () => {
     estado.rota = ROTA;
     abrir();
     expect(await screen.findByText(/^Rota calculada: 480 km/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByText(/informada por quem anuncia|não foi conferido/)).toBeNull();
     expect(screen.queryByLabelText(KM)).toBeNull();
   });
 });

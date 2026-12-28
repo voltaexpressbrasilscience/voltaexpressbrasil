@@ -448,6 +448,13 @@ const CriarAnuncioPage = () => {
                     <Input id="data-fim" type="date" min={dataInicio || hoje} className="mt-1" required value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
                   </div>
                 </div>
+                {semDistancia && !calculatingRoute && (
+                  <p className="text-sm text-foreground">
+                    {kmInformado
+                      ? `Conta feita com ${kmInformado.toLocaleString("pt-BR")} km, distância informada por quem anuncia.`
+                      : "A distância não pôde ser calculada, então o piso mínimo da ANTT não foi conferido. Informe os quilômetros na parte Rota, acima."}
+                  </p>
+                )}
                 {valorReferencia > 0 && variaComEixos && (
                   <div role="group" aria-labelledby="valor-por-eixos" className="rounded-lg border border-primary/30 bg-primary/5 p-4">
                     <p id="valor-por-eixos" className="text-sm text-muted-foreground">
