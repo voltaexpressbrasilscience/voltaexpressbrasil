@@ -127,6 +127,7 @@ describe("AvisoPiso", () => {
   });
 });
 
+// As esperas somadas passam dos 5 s do limite comum; em máquina ocupada, o teste caía sem defeito na tela.
 describe("Publicar anúncio abaixo do piso", () => {
   beforeEach(() => {
     estado.rota = true;
@@ -151,7 +152,7 @@ describe("Publicar anúncio abaixo do piso", () => {
     fireEvent.change(valor, { target: { value: "100" } });
     fireEvent.submit(valor.closest("form")!);
     await waitFor(() => expect(estado.enviados[0]).toMatchObject({ valorSugerido: 100 }));
-  });
+  }, 15000);
 
   // 480 km, carga geral: 5 eixos R$ 3.935,19; 6 eixos R$ 4.288,59.
   it.each(["Carreta", "Carreta estendida"])("%s: entre os pisos de 5 e de 6 eixos, avisa dos dois; ao escolher os eixos, usa só o dele", async (tipo) => {
@@ -182,7 +183,7 @@ describe("Publicar anúncio abaixo do piso", () => {
     abrir();
     expect(await screen.findByRole("button", { name: /^Usar R\$\s4\.800,00$/ }, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.queryByText(/Quantos eixos/)).toBeNull();
-  });
+  }, 15000);
 
   it("sem rota calculada, não opina", async () => {
     estado.rota = false;
