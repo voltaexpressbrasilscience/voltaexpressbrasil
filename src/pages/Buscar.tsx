@@ -149,7 +149,7 @@ const BuscarPage = () => {
                 </div>
               ) : (
                 <>
-                  <div className="mb-4 flex items-center justify-between">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm text-muted-foreground">
                       {sorted.length} anúncio{sorted.length !== 1 ? "s" : ""} encontrado{sorted.length !== 1 ? "s" : ""}
                     </p>
