@@ -57,6 +57,11 @@ export async function simular(context, est) {
     if (q.method() !== "GET") return r.fulfill({ status: 201, headers });
     let linhas = (tabelas[u.pathname.replace("/rest/v1/", "")] ?? (() => []))();
     const id = u.searchParams.get("id"); if (id?.startsWith("eq.")) linhas = linhas.filter((l) => l.id === id.slice(3));
+    // Como no Supabase: depois de um id, em ordem e até o limite pedido.
+    const depois = u.searchParams.get("id"); if (depois?.startsWith("gt.")) linhas = linhas.filter((l) => l.id > depois.slice(3));
+    const ordem = u.searchParams.get("order"); if (ordem === "id.asc") linhas = [...linhas].sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (ordem === "created_at.desc") linhas = [...linhas].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const limite = Number(u.searchParams.get("limit")); if (limite) linhas = linhas.slice(0, limite);
     return json((q.headers().accept ?? "").includes("vnd.pgrst.object") ? linhas[0] ?? null : linhas);
   });
 }

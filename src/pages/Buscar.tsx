@@ -17,6 +17,9 @@ import { mensagemErro } from "@/lib/erros";
 
 const MapaOportunidades = lazy(() => import("@/components/MapaOportunidades"));
 
+/* Quantos cartões aparecem de cada vez; o "Ver mais" soma outros tantos. */
+const POR_VEZ = 24;
+
 const defaultFilters = {
   origemEstado: "all",
   destinoEstado: "all",
@@ -37,6 +40,18 @@ const BuscarPage = () => {
   // Erro de rede ou do banco não pode virar "nenhum anúncio": a pessoa precisa saber que falhou (P-06).
   const [erro, setErro] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
+  const [visiveis, setVisiveis] = useState(POR_VEZ);
+  // Depois do "Ver mais", o foco vai para o primeiro cartão novo: o botão desce ou some.
+  const primeiroNovo = useRef<HTMLLIElement>(null);
+  const [focarEm, setFocarEm] = useState(-1);
+  // Outro filtro, texto ou ordem é outra lista: volta para o começo.
+  useEffect(() => {
+    setVisiveis(POR_VEZ);
+    setFocarEm(-1);
+  }, [filters, search, sortBy]);
+  useEffect(() => {
+    if (focarEm >= 0) primeiroNovo.current?.focus();
+  }, [focarEm]);
 
   useEffect(() => {
     let ativo = true;
@@ -177,11 +192,35 @@ const BuscarPage = () => {
                       />
                     </Suspense></LimiteDoMapa>
                   ) : (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {sorted.map((a) => (
-                        <AnuncioCard key={a.id} anuncio={a} />
-                      ))}
-                    </div>
+                    <>
+                      <ul className="grid gap-4 sm:grid-cols-2">
+                        {sorted.slice(0, visiveis).map((a, i) => (
+                          <li key={a.id} ref={i === focarEm ? primeiroNovo : undefined} tabIndex={i === focarEm ? -1 : undefined} className="min-w-0 rounded-lg [&>*]:h-full">
+                            <AnuncioCard anuncio={a} />
+                          </li>
+                        ))}
+                      </ul>
+                      {sorted.length > POR_VEZ && (
+                        <div className="mt-6 flex flex-col items-center gap-3">
+                          <p role="status" className="text-sm text-muted-foreground">
+                            Mostrando {Math.min(visiveis, sorted.length)} de {sorted.length} anúncios
+                          </p>
+                          {visiveis < sorted.length && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="min-h-11"
+                              onClick={() => {
+                                setFocarEm(visiveis);
+                                setVisiveis(visiveis + POR_VEZ);
+                              }}
+                            >
+                              Ver mais {Math.min(POR_VEZ, sorted.length - visiveis)}
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </>
                   )}
                 </>
               )}

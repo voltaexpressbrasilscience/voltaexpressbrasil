@@ -24,6 +24,9 @@ const entrada = {
   transition: { duration: 0.4, ease: "easeOut" as const },
 };
 
+/* Quantos anúncios a home mostra; ela pede só esses. */
+const NA_VITRINE = 3;
+
 const PASSOS = [
   {
     icone: Megaphone,
@@ -52,7 +55,7 @@ const Index = () => {
   const [anuncios, setAnuncios] = useState<AnuncioCompleto[]>([]);
 
   useEffect(() => {
-    buscarAnuncios()
+    buscarAnuncios(NA_VITRINE)
       .then(setAnuncios)
       .catch(() => setAnuncios([]));
   }, []);
@@ -154,7 +157,7 @@ const Index = () => {
                   </Button>
                 </div>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {anuncios.slice(0, 3).map((anuncio) => (
+                  {anuncios.slice(0, NA_VITRINE).map((anuncio) => (
                     <motion.div key={anuncio.id} {...entrada}>
                       <AnuncioCard anuncio={anuncio} />
                     </motion.div>

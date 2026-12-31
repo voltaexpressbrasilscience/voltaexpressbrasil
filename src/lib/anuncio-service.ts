@@ -177,9 +177,20 @@ type LinhaAnuncio = {
 const COLUNAS_ANUNCIO =
   "id, tipo_anuncio, valor_sugerido, data_disponivel_inicio, data_disponivel_fim, created_at, veiculo_id, mercadoria_id, origem_id, destino_id, user_id, status, distancia_km";
 
-/* Completa os anúncios com localizações, veículo, carroceria, mercadoria e anunciante. */
+/* Cada bloco vira um endereço com até 200 códigos de cidade (uns 8 KB); com mais que isso, o servidor pode recusar o pedido. */
+const BLOCO = 100;
+/* Anúncios por pedido na busca completa. Fica abaixo do teto de linhas por resposta do Supabase (1.000 no padrão). */
+const POR_PEDIDO = 200;
+
+/* Completa os anúncios em blocos, na mesma ordem. Se um bloco falhar, tudo falha: lista pela metade engana (P-06). */
 async function hidratar(anuncios: LinhaAnuncio[]): Promise<AnuncioCompleto[]> {
-  if (anuncios.length === 0) return [];
+  const blocos: LinhaAnuncio[][] = [];
+  for (let i = 0; i < anuncios.length; i += BLOCO) blocos.push(anuncios.slice(i, i + BLOCO));
+  return (await Promise.all(blocos.map(hidratarBloco))).flat();
+}
+
+/* Completa um bloco com localizações, veículo, carroceria, mercadoria e anunciante. */
+async function hidratarBloco(anuncios: LinhaAnuncio[]): Promise<AnuncioCompleto[]> {
   const locIds = [...new Set(anuncios.flatMap((a) => [a.origem_id, a.destino_id]).filter(Boolean))] as string[];
   const veiculoIds = [...new Set(anuncios.map((a) => a.veiculo_id).filter(Boolean))] as string[];
   const mercadoriaIds = [...new Set(anuncios.map((a) => a.mercadoria_id).filter(Boolean))] as string[];
@@ -244,17 +255,30 @@ async function hidratar(anuncios: LinhaAnuncio[]): Promise<AnuncioCompleto[]> {
   });
 }
 
-/* Anúncios ativos e dentro da validade, para a vitrine e a busca. */
-export async function buscarAnuncios(): Promise<AnuncioCompleto[]> {
-  const { data, error } = await supabase
-    .from("vt_anuncio")
-    .select(COLUNAS_ANUNCIO)
-    .eq("status", "ATIVO")
-    .gte("data_disponivel_fim", hojeISO())
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (error) throw error;
-  return hidratar((data ?? []) as LinhaAnuncio[]);
+const anunciosAtivos = () =>
+  supabase.from("vt_anuncio").select(COLUNAS_ANUNCIO).eq("status", "ATIVO").gte("data_disponivel_fim", hojeISO());
+
+/*
+ * Anúncios ativos e dentro da validade.
+ * Com `maximo`: só os mais novos (vitrine da home). Sem ele: todos, para os filtros valerem para a lista inteira.
+ * A lista completa vem em partes, pela ordem do id: quem é publicado ou encerrado no meio não repete nem pula os outros.
+ */
+export async function buscarAnuncios(maximo?: number): Promise<AnuncioCompleto[]> {
+  if (maximo) {
+    const { data, error } = await anunciosAtivos().order("created_at", { ascending: false }).limit(maximo);
+    if (error) throw error;
+    return hidratar((data ?? []) as LinhaAnuncio[]);
+  }
+  const todos: LinhaAnuncio[] = [];
+  for (;;) {
+    const consulta = anunciosAtivos();
+    const ultimo = todos.at(-1)?.id;
+    const { data, error } = await (ultimo ? consulta.gt("id", ultimo) : consulta).order("id").limit(POR_PEDIDO);
+    if (error) throw error;
+    const parte = (data ?? []) as LinhaAnuncio[];
+    todos.push(...parte);
+    if (parte.length < POR_PEDIDO) return hidratar(todos);
+  }
 }
 
 /* Todos os anúncios do próprio usuário (qualquer status), para o painel. */
