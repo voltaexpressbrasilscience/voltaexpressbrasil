@@ -13,7 +13,8 @@ import type { AnuncioCompleto } from "@/lib/anuncio-service";
 const local = (cidade: string, estado?: string) => (estado?.trim() ? `${cidade}/${estado.trim()}` : cidade);
 
 /* Em celular estreito, ou com a letra aumentada, o texto quebra a linha em vez de alargar a página. */
-const quebraALinha = "h-auto whitespace-normal py-1.5 max-md:h-auto max-md:min-h-11";
+/* De 640 a 767 px, os cartões ficam lado a lado e estreitos: folga menor, e o texto cabe em 1 linha. */
+const quebraALinha = "sm:max-md:gap-1.5 sm:max-md:px-2 h-auto whitespace-normal py-1.5 max-md:h-auto max-md:min-h-11";
 
 /* Botão de largura total usado no card e no detalhe do anúncio. */
 const BotaoInteresse = ({ anuncio, size = "sm" }: { anuncio: AnuncioCompleto; size?: "sm" | "default" }) => {

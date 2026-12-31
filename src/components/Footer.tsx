@@ -37,7 +37,8 @@ const Footer = () => {
   return (
     <footer className="border-t border-white/10 bg-[hsl(var(--sidebar-background))] text-white">
       <div className="container py-12">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        {/* De 1024 a 1279 px, as colunas dos links e do contato têm a largura do próprio texto: telefone e e-mail inteiros. */}
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[minmax(11rem,1fr)_auto_auto_auto] lg:gap-x-6 xl:grid-cols-4 xl:gap-x-10">
           <div className="space-y-5">
             <img src={logo} alt="Volta Express Brasil" className="h-14 w-auto object-contain" width={84} height={56} loading="lazy" decoding="async" />
             <p className="text-sm leading-relaxed text-white/80">
@@ -105,7 +106,7 @@ const Footer = () => {
               <li>
                 <a href={`https://wa.me/${CONTATO.whatsapp}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-white/90 hover:text-white">
                   <span className="rounded-md bg-white/10 p-2"><Phone className="h-4 w-4" aria-hidden="true" /></span>
-                  WhatsApp {CONTATO.whatsappTexto}
+                  <span>WhatsApp <span className="whitespace-nowrap">{CONTATO.whatsappTexto}</span></span>
                 </a>
               </li>
             </ul>
