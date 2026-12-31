@@ -179,7 +179,7 @@ const COLUNAS_ANUNCIO =
 
 /* Cada bloco vira um endereço com até 200 códigos de cidade (uns 8 KB); com mais que isso, o servidor pode recusar o pedido. */
 const BLOCO = 100;
-/* Anúncios por pedido na busca completa. Fica abaixo do teto de linhas por resposta do Supabase (1.000 no padrão). */
+/* Anúncios por pedido na busca completa. */
 const POR_PEDIDO = 200;
 
 /* Completa os anúncios em blocos, na mesma ordem. Se um bloco falhar, tudo falha: lista pela metade engana (P-06). */
@@ -276,8 +276,9 @@ export async function buscarAnuncios(maximo?: number): Promise<AnuncioCompleto[]
     const { data, error } = await (ultimo ? consulta.gt("id", ultimo) : consulta).order("id").limit(POR_PEDIDO);
     if (error) throw error;
     const parte = (data ?? []) as LinhaAnuncio[];
+    // Só acaba quando não vem ninguém novo: uma parte menor pode ser o teto do servidor, e não o fim da lista.
+    if (parte.length === 0 || parte.at(-1)?.id === ultimo) return hidratar(todos);
     todos.push(...parte);
-    if (parte.length < POR_PEDIDO) return hidratar(todos);
   }
 }
 

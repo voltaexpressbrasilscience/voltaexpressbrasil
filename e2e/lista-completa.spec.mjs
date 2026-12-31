@@ -27,14 +27,14 @@ for (const width of [320, 375, 1280]) {
     const itens = page.locator("main ul.grid > li");
     await expect(itens).toHaveCount(24);
     await expect(page.getByText("Mostrando 24 de 201 anúncios")).toBeVisible();
-    const botao = page.getByRole("button", { name: "Ver mais 24" });
+    const botao = page.getByRole("button", { name: "Ver mais 24 anúncios" });
     expect((await botao.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await botao.focus();
     await page.keyboard.press("Enter");
     await expect(itens).toHaveCount(48);
     await expect(itens.nth(24)).toBeFocused();
-    for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Ver mais 24" }).click();
-    await page.getByRole("button", { name: "Ver mais 9" }).click();
+    for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Ver mais 24 anúncios" }).click();
+    await page.getByRole("button", { name: "Ver mais 9 anúncios" }).click();
     await expect(itens).toHaveCount(201);
     await expect(itens.nth(192)).toBeFocused();
     await expect(page.getByRole("button", { name: /^Ver mais/ })).toHaveCount(0);
@@ -46,7 +46,7 @@ for (const width of [320, 375, 1280]) {
 test("o anúncio mais antigo aparece no filtro e na ordem, e outra ordem volta ao começo", async ({ page, context }) => {
   await abrir(page, context, 201);
   const itens = page.locator("main ul.grid > li");
-  await page.getByRole("button", { name: "Ver mais 24" }).click();
+  await page.getByRole("button", { name: "Ver mais 24 anúncios" }).click();
   await expect(itens).toHaveCount(48);
   await page.getByRole("combobox", { name: "Ordenar por" }).click();
   await page.getByRole("option", { name: "Mais antigos" }).click();
@@ -64,4 +64,20 @@ test("até 24 anúncios, nada muda: sem botão e sem contagem embaixo", async ({
   await expect(page.locator("main ul.grid > li")).toHaveCount(24);
   await expect(page.getByRole("button", { name: /^Ver mais/ })).toHaveCount(0);
   await expect(page.getByText(/^Mostrando/)).toHaveCount(0);
+});
+
+test("faltando 1, o botão diz no singular, e o contorno do foco aparece inteiro", async ({ page, context }) => {
+  await abrir(page, context, 25);
+  await page.getByRole("button", { name: "Ver mais 1 anúncio", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  const novo = page.locator("main ul.grid > li").nth(24);
+  await expect(novo).toBeFocused();
+  const contorno = await novo.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const cortam = [];
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflow !== "visible") cortam.push(p.className);
+    return { estilo: s.outlineStyle, cortam };
+  });
+  expect(contorno.estilo).not.toBe("none");
+  expect(contorno.cortam).toEqual([]);
 });

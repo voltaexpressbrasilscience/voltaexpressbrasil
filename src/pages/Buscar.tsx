@@ -91,6 +91,7 @@ const BuscarPage = () => {
     return true;
   });
 
+  const contar = (n: number) => `${n} anúncio${n !== 1 ? "s" : ""}`;
   const sorted = [...filtered].sort((a, b) => {
     switch (sortBy) {
       case "preco_asc":
@@ -215,7 +216,7 @@ const BuscarPage = () => {
                                 setVisiveis(visiveis + POR_VEZ);
                               }}
                             >
-                              Ver mais {Math.min(POR_VEZ, sorted.length - visiveis)}
+                              Ver mais {contar(Math.min(POR_VEZ, sorted.length - visiveis))}
                             </Button>
                           )}
                         </div>

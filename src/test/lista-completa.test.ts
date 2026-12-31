@@ -10,6 +10,8 @@ const banco = vi.hoisted(() => ({
   anuncios: [] as Linha[],
   pedidos: [] as { tabela: string; codigos: number }[],
   falhaNoPedido: 0,
+  falhaNasCidades: 0,
+  teto: Infinity,
   aoPedir: (_n: number) => {},
 }));
 
@@ -22,6 +24,8 @@ vi.mock("@/integrations/supabase/client", () => {
     let codigos: string[] = [];
     const responder = () => {
       banco.pedidos.push({ tabela, codigos: codigos.length });
+      const cidades = banco.pedidos.filter((p) => p.tabela === "vt_localizacao").length;
+      if (tabela === "vt_localizacao" && cidades === banco.falhaNasCidades) return { data: null, error: new Error("cidades caíram") };
       if (tabela === "vt_localizacao") return { data: codigos.map((id) => ({ id, cidade: `Cidade ${id}`, estado: "MG" })), error: null };
       if (tabela !== "vt_anuncio") return { data: [], error: null };
       const n = banco.pedidos.filter((p) => p.tabela === "vt_anuncio").length;
@@ -29,7 +33,7 @@ vi.mock("@/integrations/supabase/client", () => {
       const linhas = banco.anuncios
         .filter((a) => a.id > depois)
         .sort((a, b) => (String(a[coluna]) < String(b[coluna]) ? -1 : 1) * (desc ? -1 : 1))
-        .slice(0, limite);
+        .slice(0, Math.min(limite, banco.teto));
       banco.aoPedir(n);
       return { data: linhas, error: null };
     };
@@ -66,6 +70,8 @@ const criar = (i: number): Linha => ({
 beforeEach(() => {
   banco.pedidos = [];
   banco.falhaNoPedido = 0;
+  banco.falhaNasCidades = 0;
+  banco.teto = Infinity;
   banco.aoPedir = () => {};
 });
 
@@ -94,6 +100,18 @@ describe("buscarAnuncios sem limite", () => {
     };
     const ids = new Set((await buscarAnuncios()).map((a) => a.id));
     expect(ordenados.slice(1).filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  it("se o servidor entregar menos por vez do que foi pedido, ainda traz todos", async () => {
+    banco.teto = 50;
+    banco.anuncios = Array.from({ length: 201 }, (_, i) => criar(i));
+    expect(await buscarAnuncios()).toHaveLength(201);
+  });
+
+  it("se as cidades de um bloco falharem, a busca falha: não some com esse bloco", async () => {
+    banco.anuncios = Array.from({ length: 201 }, (_, i) => criar(i));
+    banco.falhaNasCidades = 2;
+    await expect(buscarAnuncios()).rejects.toThrow("cidades caíram");
   });
 
   it("se uma parte falhar, a busca falha: não mostra lista pela metade", async () => {

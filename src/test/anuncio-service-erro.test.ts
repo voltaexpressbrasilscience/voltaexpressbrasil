@@ -15,7 +15,7 @@ vi.mock("@/integrations/supabase/client", () => {
   const consulta = (tabela: string) => {
     const r = () => banco.respostas[tabela] ?? { data: [], error: null };
     const q: Record<string, unknown> = {};
-    for (const m of ["select", "eq", "gte", "order", "limit", "in"]) q[m] = () => q;
+    for (const m of ["select", "eq", "gte", "gt", "order", "limit", "in"]) q[m] = () => q;
     q.then = (ok: (v: Resposta) => unknown, falhou?: (e: unknown) => unknown) => Promise.resolve(r()).then(ok, falhou);
     return q;
   };
