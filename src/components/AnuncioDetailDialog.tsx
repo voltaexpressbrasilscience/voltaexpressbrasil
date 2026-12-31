@@ -124,7 +124,7 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
 
           <Motivos motivos={anuncio.motivos} />
 
-          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground [container-type:inline-size]">
             <Anunciante nome={anuncio.nome_usuario} fotoUrl={anuncio.foto_url} inteiro />
             <span className="flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" />

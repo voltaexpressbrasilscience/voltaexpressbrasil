@@ -102,7 +102,7 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
 
             {/* Em tela estreita o valor desce para a linha de baixo, em vez de cortar o nome e quebrar a data. */}
             <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
-              <div className="min-w-0 flex-1 basis-40 space-y-1">
+              <div className="min-w-0 flex-1 basis-40 space-y-1 [container-type:inline-size]">
                 <Anunciante nome={anuncio.nome_usuario} fotoUrl={anuncio.foto_url} />
                 <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                   <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
