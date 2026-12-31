@@ -23,8 +23,10 @@ const medir = (cartao) => cartao.evaluate((el) => {
   const data = [...caixa.querySelectorAll("span")].find((s) => /^\d\d\/\d\d\/\d{4} – /.test(s.textContent));
   faixa.selectNodeContents(data);
   const nome = caixa.querySelector("span.text-sm.font-medium");
-  const icone = data.parentElement.querySelector("svg").getBoundingClientRect(), linha1 = faixa.getClientRects()[0];
-  const iconeNaLinha = icone.bottom > linha1.top && icone.top < linha1.bottom && icone.right <= linha1.right;
+  const icone = data.parentElement.querySelector("svg").getBoundingClientRect();
+  faixa.selectNodeContents([...data.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)); // só o texto: o ícone pode estar dentro do trecho
+  const linha1 = faixa.getClientRects()[0], meio = (r) => r.top + r.height / 2;
+  const iconeNaLinha = Math.abs(meio(icone) - meio(linha1)) < linha1.height / 2 && icone.right <= linha1.left + 1;
   const botao = [...caixa.querySelectorAll("button")].find((b) => b.textContent.includes("·")), no = botao && [...botao.childNodes].find((n) => n.data?.includes("·"));
   const topo = (i) => { faixa.setStart(no, i); faixa.setEnd(no, i + 1); return Math.round(faixa.getBoundingClientRect().top); };
   const pontoSozinho = !!no && topo(no.data.indexOf("·")) !== topo(no.data.indexOf("·") - 2);
