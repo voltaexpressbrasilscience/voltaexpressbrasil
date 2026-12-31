@@ -27,6 +27,9 @@ interface AnuncioDetailDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/* Texto comprido sem espaço quebra dentro da janela, em vez de fazê-la rolar de lado. */
+const QUEBRA = "min-w-0 [overflow-wrap:anywhere]";
+
 /* Diálogo de detalhe; a distância vem do anúncio ou, se faltar, da Edge Function. */
 const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialogProps) => {
   const [distanceKm, setDistanceKm] = useState<number | null>(null);
@@ -74,7 +77,7 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[90vh] max-w-4xl overflow-y-auto p-0"
+        className="max-h-[90vh] max-w-4xl grid-cols-1 overflow-y-auto p-0"
         onOpenAutoFocus={() => {
           quemAbriu.current = document.activeElement as HTMLElement | null;
         }}
@@ -103,19 +106,19 @@ const AnuncioDetailDialog = ({ anuncio, open, onOpenChange }: AnuncioDetailDialo
           </DialogTitle>
           <DialogDescription className="flex flex-wrap items-center gap-2 pt-2 text-sm text-foreground">
             <MapPin className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-            <span className="font-semibold">{anuncio.origem_cidade}/{anuncio.origem_estado.trim()}</span>
+            <span className={`font-semibold ${QUEBRA}`}>{anuncio.origem_cidade}/{anuncio.origem_estado.trim()}</span>
             <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" role="img" aria-label="para" />
             <MapPin className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-            <span className="font-semibold">{anuncio.destino_cidade}/{anuncio.destino_estado.trim()}</span>
+            <span className={`font-semibold ${QUEBRA}`}>{anuncio.destino_cidade}/{anuncio.destino_estado.trim()}</span>
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 px-6 pb-2 pt-4">
           <div className="flex flex-wrap gap-2">
-            {anuncio.tipo_veiculo && <Badge variant="secondary">{anuncio.tipo_veiculo}</Badge>}
-            {anuncio.tipo_carroceria && <Badge variant="secondary">{anuncio.tipo_carroceria}</Badge>}
-            {anuncio.categoria_carga && <Badge variant="secondary">{anuncio.categoria_carga}</Badge>}
-            {anuncio.descricao_mercadoria && <Badge variant="secondary">{anuncio.descricao_mercadoria}</Badge>}
+            {anuncio.tipo_veiculo && <Badge variant="secondary" className={QUEBRA}>{anuncio.tipo_veiculo}</Badge>}
+            {anuncio.tipo_carroceria && <Badge variant="secondary" className={QUEBRA}>{anuncio.tipo_carroceria}</Badge>}
+            {anuncio.categoria_carga && <Badge variant="secondary" className={QUEBRA}>{anuncio.categoria_carga}</Badge>}
+            {anuncio.descricao_mercadoria && <Badge variant="secondary" className={QUEBRA}>{anuncio.descricao_mercadoria}</Badge>}
             {peso != null && <Badge variant="outline">{isVeiculo ? "Capacidade " : "Peso "}{formatarKg(peso)}</Badge>}
           </div>
 

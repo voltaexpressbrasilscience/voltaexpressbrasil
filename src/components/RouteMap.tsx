@@ -66,7 +66,7 @@ const RouteMapSemChave = (props: RouteMapProps) => {
     <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg bg-muted/30 p-6 text-center">
       <MapPin className="h-8 w-8 text-primary" aria-hidden="true" />
       {temTrajeto ? (
-        <p className="text-sm font-semibold text-foreground">
+        <p className="max-w-full text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
           {props.origemCidade}/{props.origemEstado.trim()} <SetaDoTrajeto /> {props.destinoCidade}/{props.destinoEstado.trim()}
         </p>
       ) : props.raioKm ? (

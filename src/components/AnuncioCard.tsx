@@ -22,6 +22,9 @@ interface AnuncioCardProps {
   anuncio: AnuncioCompleto;
 }
 
+/* Texto comprido sem espaço quebra dentro do cartão, em vez de ser cortado na borda. */
+const QUEBRA = "min-w-0 [overflow-wrap:anywhere]";
+
 /* Card do anúncio com ações de detalhe e interesse. */
 const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
   const [showDetail, setShowDetail] = useState(false);
@@ -65,18 +68,18 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
             >
               <span className="sr-only">{isVeiculo ? "Veículo" : "Carga"} de </span>
               <MapPin className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-              <span className="font-semibold text-foreground">{origemLabel}</span>
+              <span className={`font-semibold text-foreground ${QUEBRA}`}>{origemLabel}</span>
               <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" role="img" aria-label="para" />
               <MapPin className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-              <span className="font-semibold text-foreground">{destinoLabel}</span>
+              <span className={`font-semibold text-foreground ${QUEBRA}`}>{destinoLabel}</span>
               <span className="sr-only">(abrir detalhes)</span>
             </button>
 
             <div className="flex flex-wrap gap-2">
-              {anuncio.tipo_veiculo && <Badge variant="secondary" className="text-xs">{anuncio.tipo_veiculo}</Badge>}
-              {anuncio.tipo_carroceria && <Badge variant="secondary" className="text-xs">{anuncio.tipo_carroceria}</Badge>}
-              {anuncio.categoria_carga && <Badge variant="secondary" className="text-xs">{anuncio.categoria_carga}</Badge>}
-              {anuncio.descricao_mercadoria && <Badge variant="secondary" className="text-xs">{anuncio.descricao_mercadoria}</Badge>}
+              {anuncio.tipo_veiculo && <Badge variant="secondary" className={`text-xs ${QUEBRA}`}>{anuncio.tipo_veiculo}</Badge>}
+              {anuncio.tipo_carroceria && <Badge variant="secondary" className={`text-xs ${QUEBRA}`}>{anuncio.tipo_carroceria}</Badge>}
+              {anuncio.categoria_carga && <Badge variant="secondary" className={`text-xs ${QUEBRA}`}>{anuncio.categoria_carga}</Badge>}
+              {anuncio.descricao_mercadoria && <Badge variant="secondary" className={`text-xs ${QUEBRA}`}>{anuncio.descricao_mercadoria}</Badge>}
               {typeof anuncio.score === "number" && anuncio.refrigerado && (
                 <Badge className="gap-1 bg-sky-100 text-xs text-sky-800 hover:bg-sky-100">
                   <Snowflake className="h-3 w-3" aria-hidden="true" />Refrigerado
