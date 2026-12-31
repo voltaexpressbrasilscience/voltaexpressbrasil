@@ -42,12 +42,12 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
           <div className={`h-1.5 w-full ${isVeiculo ? "bg-primary" : "bg-gradient-accent"}`} />
           {/* A folga não cresce com a letra; em caixa estreita para a letra, a nota desce para baixo da etiqueta. */}
           <div className="flex flex-1 flex-col gap-4 p-[min(1.25rem,20px)] [container-type:inline-size]">
-            <div className="flex items-start justify-between gap-2 [@container(max-width:12rem)]:flex-wrap">
-              <div className="flex min-w-0 items-center gap-2">
+            <div className="flex items-start justify-between gap-2 [@container(max-width:15rem)]:flex-wrap">
+              <div className="flex items-center gap-2 [@container(max-width:8rem)]:flex-wrap">
                 <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isVeiculo ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"}`}>
                   {isVeiculo ? <Truck className="h-5 w-5" aria-hidden="true" /> : <Package className="h-5 w-5" aria-hidden="true" />}
                 </div>
-                <Badge variant="outline" className={`text-xs font-medium ${QUEBRA}`}>
+                <Badge variant="outline" className="text-xs font-medium">
                   {isVeiculo ? "Veículo disponível" : "Carga disponível"}
                 </Badge>
               </div>
