@@ -20,7 +20,7 @@ const quebraALinha = "sm:max-md:gap-1.5 sm:max-md:px-2 h-auto whitespace-normal 
 const BotaoInteresse = ({ anuncio, size = "sm" }: { anuncio: AnuncioCompleto; size?: "sm" | "default" }) => {
   const { user } = useAuth();
   const { contatar, carregando } = useInteresse(anuncio);
-  const classe = `w-full gap-2 ${size === "sm" ? "min-h-9" : "min-h-10"} ${quebraALinha}`;
+  const classe = `w-full gap-2 ${size === "sm" ? "min-h-9 px-[min(0.75rem,12px)]" : "min-h-10"} ${quebraALinha}`;
   // Numa lista, cada botão diz de qual anúncio é (leitor de tela). O nome começa igual ao texto da tela.
   const rota = `, de ${local(anuncio.origem_cidade, anuncio.origem_estado)} para ${local(anuncio.destino_cidade, anuncio.destino_estado)}`;
 
@@ -47,7 +47,7 @@ const BotaoInteresse = ({ anuncio, size = "sm" }: { anuncio: AnuncioCompleto; si
       }}
     >
       {carregando ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
-      Tenho interesse · WhatsApp
+      {"Tenho interesse\u00a0· WhatsApp" /* espaço fixo: o "·" não fica sozinho numa linha */}
     </Button>
   );
 };

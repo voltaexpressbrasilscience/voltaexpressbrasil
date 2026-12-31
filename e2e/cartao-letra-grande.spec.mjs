@@ -23,7 +23,12 @@ const medir = (cartao) => cartao.evaluate((el) => {
   const data = [...caixa.querySelectorAll("span")].find((s) => /^\d\d\/\d\d\/\d{4} – /.test(s.textContent));
   faixa.selectNodeContents(data);
   const nome = caixa.querySelector("span.text-sm.font-medium");
-  return { fora, partidas, vistos, linhasDaData: new Set([...faixa.getClientRects()].map((r) => Math.round(r.top))).size, lugarDoNome: nome.parentElement.clientWidth };
+  const icone = data.parentElement.querySelector("svg").getBoundingClientRect(), linha1 = faixa.getClientRects()[0];
+  const iconeNaLinha = icone.bottom > linha1.top && icone.top < linha1.bottom && icone.right <= linha1.right;
+  const botao = [...caixa.querySelectorAll("button")].find((b) => b.textContent.includes("·")), no = botao && [...botao.childNodes].find((n) => n.data?.includes("·"));
+  const topo = (i) => { faixa.setStart(no, i); faixa.setEnd(no, i + 1); return Math.round(faixa.getBoundingClientRect().top); };
+  const pontoSozinho = !!no && topo(no.data.indexOf("·")) !== topo(no.data.indexOf("·") - 2);
+  return { iconeNaLinha, pontoSozinho, fora, partidas, vistos, linhasDaData: new Set([...faixa.getClientRects()].map((r) => Math.round(r.top))).size, lugarDoNome: nome.parentElement.clientWidth };
 });
 const letraDaTela = (page, letra) => page.addStyleTag({ content: `* { transition: none !important; animation: none !important } html { font-size: ${letra}% !important }` });
 
@@ -42,9 +47,11 @@ for (const letra of [100, 150, 200]) {
     const conferir = async (cartao, onde, larguras) => {
       for (const width of larguras) {
         await page.setViewportSize({ width, height: 900 });
-        const { fora, partidas, vistos, linhasDaData, lugarDoNome } = await medir(cartao);
+        const { iconeNaLinha, pontoSozinho, fora, partidas, vistos, linhasDaData, lugarDoNome } = await medir(cartao);
         expect(vistos, `textos medidos ${onde}`).toBeGreaterThan(6);
         expect(fora, `cortado ${onde} a ${width} px`).toEqual([]);
+        expect(iconeNaLinha, `ícone do calendário na linha da data ${onde} a ${width} px`).toBe(true);
+        expect(pontoSozinho, `"·" do botão separado de "interesse" ${onde} a ${width} px`).toBe(false);
         expect(partidas, `palavra partida ${onde} a ${width} px`).toEqual([]);
         if (letra === 100) {
           expect(linhasDaData, `linhas da data ${onde} a ${width} px`).toBe(1);

@@ -106,8 +106,7 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
               <div className="min-w-0 flex-1 basis-48 space-y-1 [container-type:inline-size]">
                 <Anunciante nome={anuncio.nome_usuario} fotoUrl={anuncio.foto_url} />
                 <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                  <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0">{formatarData(anuncio.data_inicio)} – {formatarData(anuncio.data_fim)}</span>
+                  <span className="min-w-0"><Calendar className="mr-2 inline h-3 w-3 align-[-0.125em]" aria-hidden="true" />{formatarData(anuncio.data_inicio)} – {formatarData(anuncio.data_fim)}</span>
                   {textoValidade(anuncio.data_fim) && <span className="min-w-0 font-medium text-foreground">{textoValidade(anuncio.data_fim)}</span>}
                 </p>
               </div>
