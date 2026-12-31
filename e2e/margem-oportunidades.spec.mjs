@@ -22,8 +22,36 @@ test("de 320 a 1280 px, os cartões e a ordenação ficam dentro das margens", a
         cartao: direita(document.querySelector("main ul.grid")),
         ordem: direita(document.querySelector('[aria-label="Ordenar por"]')),
         filtros: direita(document.querySelector("aside")),
+        icone: (() => {
+          const campo = document.querySelector('[aria-label="Ordenar por"]');
+          const i = campo.previousElementSibling.getBoundingClientRect();
+          const c = campo.getBoundingClientRect();
+          return { distancia: Math.round(c.left - i.right), mesmaLinha: i.top >= c.top && i.bottom <= c.bottom };
+        })(),
       };
     });
+    expect(m.icone, `${width} px: o ícone fica junto do campo`).toEqual({ distancia: 8, mesmaLinha: true });
     expect(Math.max(m.cartao, m.ordem, m.filtros), `${width} px: ${JSON.stringify(m)}`).toBeLessThanOrEqual(m.limite);
+  }
+});
+
+test("um conteúdo largo não alarga a coluna dos anúncios", async ({ page, context }) => {
+  await simular(context, novoEstado());
+  await entrar(page);
+  await page.goto("/buscar");
+  await expect(page.getByText("1 anúncio encontrado")).toBeVisible();
+  for (const width of [320, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [antes, depois] = await page.evaluate(() => {
+      const coluna = document.querySelector("main ul.grid").parentElement;
+      const antes = coluna.getBoundingClientRect().width;
+      const largo = document.createElement("div");
+      largo.style.width = "1500px";
+      coluna.append(largo);
+      const depois = coluna.getBoundingClientRect().width;
+      largo.remove();
+      return [antes, depois];
+    });
+    expect(depois, `${width} px`).toBe(antes);
   }
 });

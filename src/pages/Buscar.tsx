@@ -127,7 +127,7 @@ const BuscarPage = () => {
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
             <aside>
               <SearchFilters filters={filters} onFiltersChange={setFilters} onReset={() => setFilters(defaultFilters)} />
             </aside>
@@ -162,18 +162,21 @@ const BuscarPage = () => {
                           <MapIcon className="h-4 w-4" aria-hidden="true" />Mapa
                         </Button>
                       </div>
-                      <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
-                      <Select value={sortBy} onValueChange={setSortBy}>
-                        <SelectTrigger aria-label="Ordenar por" className="w-[200px] bg-card">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="data_desc">Mais recentes</SelectItem>
-                          <SelectItem value="data_asc">Mais antigos</SelectItem>
-                          <SelectItem value="preco_asc">Menor preço</SelectItem>
-                          <SelectItem value="preco_desc">Maior preço</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      {/* O ícone explica o campo: os dois quebram de linha juntos. */}
+                      <div className="flex items-center gap-2">
+                        <ArrowUpDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        <Select value={sortBy} onValueChange={setSortBy}>
+                          <SelectTrigger aria-label="Ordenar por" className="w-[200px] bg-card">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="data_desc">Mais recentes</SelectItem>
+                            <SelectItem value="data_asc">Mais antigos</SelectItem>
+                            <SelectItem value="preco_asc">Menor preço</SelectItem>
+                            <SelectItem value="preco_desc">Maior preço</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                   </div>
                   {sorted.length === 0 ? (
