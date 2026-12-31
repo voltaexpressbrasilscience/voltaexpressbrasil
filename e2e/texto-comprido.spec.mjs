@@ -39,6 +39,8 @@ for (const width of [320, 1024]) {
     await cartao.getByRole("button", { name: /abrir detalhes/ }).click();
     const janela = page.getByRole("dialog");
     await expect(janela).toContainText(LONGO);
+    // O nome do anunciante aparece inteiro: nada na janela termina em reticências.
+    await expect(janela.locator(".truncate")).toHaveCount(0);
     expect(await vazam(janela)).toEqual({ fora: [], rola: 0 });
   });
 }
