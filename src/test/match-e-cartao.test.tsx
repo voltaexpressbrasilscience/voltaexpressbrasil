@@ -33,9 +33,9 @@ it("numa lista, cada Tenho interesse tem o seu nome e começa pelo texto à vist
   ]);
   const valor = screen.getAllByText("Valor")[0].parentElement!;
   expect(valor.parentElement).toHaveClass("flex-wrap"); // a largura de verdade é medida no navegador
-  expect(valor.previousElementSibling).toHaveClass("basis-40", "flex-1", "min-w-0");
+  expect(valor.previousElementSibling).toHaveClass("basis-48", "flex-1", "min-w-0");
   const data = screen.getAllByText("23/12/2026 – 26/12/2026")[0];
-  expect(data).toHaveClass("whitespace-nowrap");
+  expect(data).toHaveClass("min-w-0"); // com a letra aumentada a data quebra; em 1 linha com a letra normal, medido em e2e/cartao-letra-grande
   expect(data.parentElement).toHaveClass("flex-wrap"); // o prazo desce inteiro para a linha de baixo
   expect(data.nextElementSibling!.textContent).toMatch(/^Vence/); // sem " · " solto no começo da linha
   vi.useRealTimers();

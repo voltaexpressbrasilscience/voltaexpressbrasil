@@ -40,13 +40,14 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
       >
         <CardContent className="flex flex-1 flex-col p-0">
           <div className={`h-1.5 w-full ${isVeiculo ? "bg-primary" : "bg-gradient-accent"}`} />
-          <div className="flex flex-1 flex-col gap-4 p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${isVeiculo ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"}`}>
+          {/* A folga não cresce com a letra; em caixa estreita para a letra, a nota desce para baixo da etiqueta. */}
+          <div className="flex flex-1 flex-col gap-4 p-[min(1.25rem,20px)] [container-type:inline-size]">
+            <div className="flex items-start justify-between gap-2 [@container(max-width:12rem)]:flex-wrap">
+              <div className="flex min-w-0 items-center gap-2">
+                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isVeiculo ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"}`}>
                   {isVeiculo ? <Truck className="h-5 w-5" aria-hidden="true" /> : <Package className="h-5 w-5" aria-hidden="true" />}
                 </div>
-                <Badge variant="outline" className="text-xs font-medium">
+                <Badge variant="outline" className={`text-xs font-medium ${QUEBRA}`}>
                   {isVeiculo ? "Veículo disponível" : "Carga disponível"}
                 </Badge>
               </div>
@@ -91,8 +92,8 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
                 </Badge>
               )}
               {pesoOuCapacidade != null && (
-                <Badge variant="outline" className="gap-1 text-xs">
-                  <Weight className="h-3 w-3" aria-hidden="true" />
+                <Badge variant="outline" className={`gap-1 text-xs ${QUEBRA}`}>
+                  <Weight className="h-3 w-3 shrink-0" aria-hidden="true" />
                   {isVeiculo ? "até " : ""}{formatarKg(pesoOuCapacidade)}
                 </Badge>
               )}
@@ -102,19 +103,19 @@ const AnuncioCard = ({ anuncio }: AnuncioCardProps) => {
 
             {/* Em tela estreita o valor desce para a linha de baixo, em vez de cortar o nome e quebrar a data. */}
             <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
-              <div className="min-w-0 flex-1 basis-40 space-y-1 [container-type:inline-size]">
+              <div className="min-w-0 flex-1 basis-48 space-y-1 [container-type:inline-size]">
                 <Anunciante nome={anuncio.nome_usuario} fotoUrl={anuncio.foto_url} />
                 <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                   <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className="whitespace-nowrap">{formatarData(anuncio.data_inicio)} – {formatarData(anuncio.data_fim)}</span>
-                  {textoValidade(anuncio.data_fim) && <span className="whitespace-nowrap font-medium text-foreground">{textoValidade(anuncio.data_fim)}</span>}
+                  <span className="min-w-0">{formatarData(anuncio.data_inicio)} – {formatarData(anuncio.data_fim)}</span>
+                  {textoValidade(anuncio.data_fim) && <span className="min-w-0 font-medium text-foreground">{textoValidade(anuncio.data_fim)}</span>}
                 </p>
               </div>
               {anuncio.valor_sugerido != null && (
-                <div className="ml-auto shrink-0 text-right">
+                <div className="ml-auto max-w-full shrink-0 text-right [overflow-wrap:anywhere]">
                   <p className="text-xs text-muted-foreground">Valor</p>
                   <p className="font-mono text-lg font-bold tabular-nums text-accent-texto">
-                    {formatarReais(anuncio.valor_sugerido)}
+                    {formatarReais(anuncio.valor_sugerido).replace("\u00a0", " ") /* com a letra aumentada, quebra depois do "R$" */}
                   </p>
                 </div>
               )}

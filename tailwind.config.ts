@@ -8,7 +8,7 @@ export default {
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: "min(2rem, 32px)", // a margem da página não cresce com a letra: sobra lugar para o texto
       screens: {
         "2xl": "1400px",
       },
