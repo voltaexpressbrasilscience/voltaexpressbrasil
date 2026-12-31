@@ -44,7 +44,7 @@ const Footer = () => {
             <p className="text-sm leading-relaxed text-white/80">
               Conectamos quem tem caminhão a quem tem carga no mesmo caminho, para nenhuma viagem voltar vazia.
             </p>
-            <ul className="flex flex-wrap items-center gap-2" aria-label="Redes sociais">
+            <ul className="flex flex-wrap items-center gap-2 lg:max-xl:gap-1" aria-label="Redes sociais">
               {REDES.map((r) => {
                 const Icone = ICONES[r.nome];
                 return (
