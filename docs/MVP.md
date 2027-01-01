@@ -1,7 +1,7 @@
 # MVP · Plataforma Volta Express
 
-**Nível:** N3 (Produto) · **Resumo:** 1 de 12 critérios atendido por completo · **Finalizado:** não
-**Atualizado:** 31/12/2026 ("Atende" exige comando, data e resultado, já na `main`; parte das branches abaixo está no PR 1, ainda não aceito, e nada está publicado)
+**Nível:** N3 (Produto) · **Resumo:** 0 de 12 critérios atendidos por completo · **Finalizado:** não
+**Atualizado:** 01/01/2027 ("Atende" exige comando, data e resultado, já na `main`; parte das branches abaixo está no PR 1, ainda não aceito, e nada está publicado)
 
 ## Problema e público
 Caminhões e caminhonetes voltam vazios depois de uma entrega, e quem tem carga não encontra quem já vai passar pela rota. A plataforma liga a volta vazia à carga certa, no sentido certo da rota. Público: caminhoneiro autônomo, dono de caminhonete e pequeno embarcador.
@@ -23,7 +23,7 @@ Acreditamos que **mostrar ao caminhoneiro as cargas no sentido da sua volta, com
 ## Os 12 critérios
 | # | Critério | Situação | Evidência hoje |
 |---|---|---|---|
-| C1 | Problema e público claros | Atende | a seção acima |
+| C1 | Problema e público claros | Parcial | a seção acima está escrita; falta entrar na `main` |
 | C2 | Hipótese com meta | Não atende | a meta ainda não foi definida pelo responsável |
 | C3 | Fluxo principal completo (e2e no CI) | Parcial | o CI roda o fluxo num navegador, com o banco simulado (`npm run e2e`): em 30/12, no PR 1, 144 testes de navegador passaram; o caminho da carga publicada ao WhatsApp também passa sem navegador (branch `fluxo-completo`); faltam o PR entrar na `main` e o fluxo com o banco de verdade |
 | C4 | Escopo enxuto | Parcial | a seção "Fora do MVP" acima, ainda a aprovar |
