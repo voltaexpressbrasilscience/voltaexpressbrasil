@@ -61,8 +61,8 @@ for (const width of [320, 375, 390, 1280]) {
       ["letra larga a 150%", 'html { font-size: 150% !important } * { font-family: Verdana, "DejaVu Sans", sans-serif !important }'],
     ]) {
       const estilo = await page.addStyleTag({ content: css });
-      // Até onde o botão pode ir: a borda de dentro do quadro, sem o respiro.
-      const limite = await page.getByRole("group", { name: /Quantos eixos/ }).evaluate((g) => g.getBoundingClientRect().right - parseFloat(getComputedStyle(g).paddingRight));
+      // Até onde o botão pode ir: a borda de dentro do quadro, sem o respiro, que nunca é menor que 8 px.
+      const limite = await page.getByRole("group", { name: /Quantos eixos/ }).evaluate((g) => g.getBoundingClientRect().right - Math.max(8, parseFloat(getComputedStyle(g).paddingRight)));
       const botao = await cinco.boundingBox();
       expect(botao.height, onde).toBeGreaterThanOrEqual(44);
       expect(botao.x + botao.width, onde).toBeLessThanOrEqual(limite);
