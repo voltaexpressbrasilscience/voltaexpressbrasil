@@ -10,7 +10,7 @@ const criterios = [...mvp.matchAll(/^\| (C\d+) \| [^|]+ \| ([^|]+) \| ([^|]+) \|
   prova,
 }));
 
-/** A data dd/mm/aaaa existe no calendário? Recusa 99/99/2027 e 30/02/2027. */
+/** A data dd/mm/aaaa existe no calendário? Recusa 99/99/2027, 30/02/2027 e 15/13/2027. */
 const dataReal = (texto: string) => {
   const [dia, mes, ano] = texto.split("/").map(Number);
   const data = new Date(Date.UTC(ano, mes - 1, dia));
@@ -52,6 +52,7 @@ describe("docs/MVP.md", () => {
     ["em 05/01/2027, `npm run e2e` passou; falta entrar na `main`", ["main"]],
     ["já na `main`, em 99/99/2027: `npm run e2e` passou", ["data"]],
     ["já na `main`, em 30/02/2027: `npm run e2e` passou", ["data"]],
+    ["já na `main`, em 15/13/2027: `npm run e2e` passou", ["data"]],
     ["já na `main` em 05/01/2027 e na `main` de novo", ["comando"]],
     ["a seção acima", ["main", "data", "comando"]],
   ])("prova %j: falta %j", (prova, falta) => {
