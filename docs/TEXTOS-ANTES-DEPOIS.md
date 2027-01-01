@@ -1,5 +1,8 @@
 # Textos da interface — antes e depois (v3)
 
+> **Registro histórico.** Textos trocados na v3; os da tela podem ter mudado depois.
+
+
 Para revisar com calma. Se algum texto novo não servir, diga qual (pelo número) e o que prefere.
 
 ## Home

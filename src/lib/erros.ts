@@ -6,6 +6,8 @@
  * são mantidas como estão: foram escritas para o usuário.
  */
 
+import { SENHA_MINIMA } from "@/lib/senha";
+
 type ErroComMensagem = { message?: unknown; code?: unknown };
 
 /** Pega o texto do erro, seja Error, erro do Supabase ({ message, code }) ou string. */
@@ -16,14 +18,19 @@ export function textoDoErro(err: unknown): string {
   return typeof msg === "string" ? msg : "";
 }
 
+/** Não diz qual dado foi recusado nem que ele já tem conta: quem lê pode ser um estranho testando CPF ou e-mail. */
+export const CONFIRA_OS_DADOS = "Confira os dados. Se você já tem conta, entre ou recupere a senha.";
+
 const TRADUCOES: Array<[RegExp, string]> = [
   [/failed to fetch|networkerror|load failed|network request failed/i, "Sem conexão com o servidor. Confira a internet e tente de novo."],
   [/invalid login credentials/i, "E-mail ou senha incorretos."],
+  [/signups? not allowed/i, "O cadastro de contas novas está fechado agora. Quem já tem conta pode entrar."],
   [/email not confirmed/i, "Confirme seu e-mail pelo link que enviamos antes de entrar."],
-  [/user already registered|already been registered/i, "Já existe uma conta com este e-mail. Entre ou recupere a senha."],
-  [/vt_usuario_documento_key|duplicate key.*documento/i, "Este CPF já está cadastrado. Entre com a conta existente ou recupere a senha."],
-  [/vt_usuario_cnpj|duplicate key.*cnpj/i, "Este CNPJ já está ligado a outra conta."],
-  [/password should be at least|password.*(short|characters)/i, "A senha precisa ter pelo menos 6 caracteres."],
+  [/user already registered|already been registered/i, CONFIRA_OS_DADOS],
+  [/vt_usuario_documento_key|duplicate key.*documento/i, CONFIRA_OS_DADOS],
+  [/vt_usuario_cnpj|duplicate key.*cnpj/i, CONFIRA_OS_DADOS],
+  [/password should be at least|password.*(short|characters)/i, `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`],
+  [/password is known to be weak|easy to guess/i, "Esta senha é fácil de adivinhar. Escolha outra."],
   [/same.*password|new password should be different/i, "A nova senha precisa ser diferente da atual."],
   [/rate limit|too many requests|security purposes/i, "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."],
   [/jwt expired|invalid jwt|refresh token/i, "Sua sessão expirou. Entre de novo para continuar."],
@@ -33,10 +40,18 @@ const TRADUCOES: Array<[RegExp, string]> = [
   [/invalid input syntax|violates check constraint|value too long/i, "Algum campo está com formato inválido. Revise os dados e tente de novo."],
 ];
 
+/** O banco respondeu sem erro, mas não alterou nenhuma linha (por exemplo, a sessão venceu). */
+export const NADA_GRAVADO = "Nada foi alterado. Saia, entre de novo e tente outra vez.";
+
+/** A conta existe e a senha está certa, mas falta abrir o link do e-mail. */
+export const faltaConfirmarEmail = (err: unknown) =>
+  (err as ErroComMensagem | null)?.code === "email_not_confirmed" || /email not confirmed/i.test(textoDoErro(err));
+
 /** Mensagem pronta para o usuário. `padrao` é usado quando o erro não é reconhecido. */
 export function mensagemErro(err: unknown, padrao = "Algo deu errado. Tente de novo em instantes."): string {
   const texto = textoDoErro(err).trim();
   if (!texto) return padrao;
+  if (texto === NADA_GRAVADO) return NADA_GRAVADO; // sem acento: não passaria na regra das mensagens em português, abaixo
   for (const [padraoErro, mensagem] of TRADUCOES) {
     if (padraoErro.test(texto)) return mensagem;
   }

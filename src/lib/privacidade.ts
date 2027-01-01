@@ -10,11 +10,17 @@ export const VERSAO_POLITICA_TEXTO = "28 de outubro de 2026";
 export const VERSAO_TERMOS = "2026-11-09";
 export const VERSAO_TERMOS_TEXTO = "9 de novembro de 2026";
 
+/**
+ * WhatsApp da empresa: 55, DDD e o celular, só números. Para trocar, mude só aqui; o link e o texto da tela saem deste.
+ * src/test/whatsapp-num-lugar-so.test.ts falha se sobrar outro número no site ou na demonstração.
+ */
+const WHATSAPP = "5532988367667";
+
 /** Contato oficial (decisão de 27/10/2026), usado na política, no rodapé e nas páginas de ajuda. */
 export const CONTATO = {
   email: "voltaexpressbrasil@gmail.com",
-  whatsapp: "5532988367667",
-  whatsappTexto: "(32) 98836-7667",
+  whatsapp: WHATSAPP,
+  whatsappTexto: WHATSAPP.replace(/^55(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3"),
 } as const;
 
 export const REDES = [

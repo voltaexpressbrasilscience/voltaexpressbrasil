@@ -5,8 +5,8 @@ import { faixaScore } from "@/lib/matching-service";
 import { cn } from "@/lib/utils";
 
 const TONS = {
-  alto: "bg-success/15 text-success border-success/30",
-  medio: "bg-accent/10 text-accent border-accent/30",
+  alto: "bg-success/15 text-success-texto border-success/30",
+  medio: "bg-accent/10 text-accent-texto border-accent/30",
   baixo: "bg-muted text-muted-foreground border-border",
 } as const;
 
@@ -15,6 +15,7 @@ const ScoreBadge = ({ score, className }: { score: number; className?: string })
   const faixa = faixaScore(score);
   return (
     <span
+      role="img" // sem papel, o leitor de tela ignora o aria-label
       className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold", TONS[faixa.tom], className)}
       aria-label={`Compatibilidade ${score} de 100: ${faixa.rotulo}`}
     >

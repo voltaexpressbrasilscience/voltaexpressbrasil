@@ -1,5 +1,8 @@
 # Relatório — dados de demonstração, desempenho do Match e geolocalização
 
+> **Registro histórico.** Medições de 27 e 28/10/2026. As regras atuais estão em [MATCH-PONTUACAO-V3.md](MATCH-PONTUACAO-V3.md).
+
+
 > 27/10/2026 · plataforma `voltaexpress`, branch `feature/projeto` · somente projeto **DEV**.
 > Arquivos novos: `docs/sql/02-popular-demo.sql` e `docs/sql/03-teste-de-carga-match.sql`.
 > Nada foi aplicado no banco e nenhuma regra, fluxo ou texto da plataforma foi alterado. O que muda regra está marcado **(precisa da sua autorização)**.

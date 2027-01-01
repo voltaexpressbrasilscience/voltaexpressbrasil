@@ -10,9 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
+import { NADA_GRAVADO } from "@/lib/erros";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { mensagemErro } from "@/lib/erros";
+import EmailContato from "@/components/EmailContato";
+import { apagarFotoAnterior, descartarFotoNova, gravacaoRecusada } from "@/lib/foto-anterior";
 import { nomePersona } from "@/lib/personas";
 import { VERSAO_POLITICA, VERSAO_TERMOS } from "@/lib/privacidade";
 import { erroDocumentos, soDigitos, whatsappParaGravar } from "@/lib/documentos";
@@ -25,12 +28,14 @@ const cpfOculto = (doc: string) => {
 const PerfilPage = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  // C6: se o perfil não carregar, o formulário não aparece vazio (salvar apagaria os dados de verdade).
+  const [erroCarga, setErroCarga] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const [saving, setSaving] = useState(false);
   const [telefone, setTelefone] = useState("");
   const [nome, setNome] = useState("");
   const [tipoUsuario, setTipoUsuario] = useState("");
   const [documento, setDocumento] = useState("");
-  const [cpfNovo, setCpfNovo] = useState("");
   const [cnpj, setCnpj] = useState("");
   const [aceiteEm, setAceiteEm] = useState<string | null>(null);
   const [aceiteAgora, setAceiteAgora] = useState(false);
@@ -40,6 +45,7 @@ const PerfilPage = () => {
   const [aceiteTermosAgora, setAceiteTermosAgora] = useState(false);
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
   const [fotoVeiculoUrl, setFotoVeiculoUrl] = useState<string | null>(null);
+  const [veiculoNaoAbriu, setVeiculoNaoAbriu] = useState<string | null>(null); // link que falhou; um link novo tenta de novo
   const [uploadingFoto, setUploadingFoto] = useState(false);
   const [uploadingVeiculo, setUploadingVeiculo] = useState(false);
   const fotoInputRef = useRef<HTMLInputElement>(null);
@@ -55,12 +61,17 @@ const PerfilPage = () => {
         .single();
       if (error) {
         console.error(error);
+        setErroCarga(true);
+        setLoading(false);
         toast.error("Não foi possível carregar o perfil", { description: "Tente de novo em instantes." });
-      } else if (data) {
+        return;
+      }
+      setErroCarga(false);
+      if (data) {
         setNome(data.nome);
         setTelefone(data.telefone ?? "");
         setTipoUsuario(data.tipo_usuario);
-        setDocumento(data.documento);
+        setDocumento(data.documento ?? "");
         setCnpj(data.cnpj ?? "");
         setAceiteEm(data.aceite_privacidade_em);
         setFotoUrl(data.foto_url);
@@ -74,19 +85,12 @@ const PerfilPage = () => {
       }
       setLoading(false);
     })();
-  }, [user]);
+  }, [user, tentativa]);
 
   const handleSave = async () => {
     if (!user) return;
     setSaving(true);
-    // Contas antigas: o CNPJ ficou no campo documento; aqui a pessoa informa o CPF (regra v3).
-    const precisaCpf = soDigitos(documento).length !== 11;
-    if (precisaCpf && soDigitos(cpfNovo).length === 0) {
-      setSaving(false);
-      toast.error("Informe o CPF do responsável pela conta.");
-      return;
-    }
-    const erro = erroDocumentos({ cpf: precisaCpf ? cpfNovo : undefined, cnpj, whatsapp: telefone });
+    const erro = erroDocumentos({ cnpj, whatsapp: telefone });
     if (erro) {
       setSaving(false);
       toast.error(erro);
@@ -96,7 +100,6 @@ const PerfilPage = () => {
       telefone: whatsappParaGravar(telefone),
       cnpj: soDigitos(cnpj) || null,
     };
-    if (precisaCpf) alteracoes.documento = soDigitos(cpfNovo);
     if (!aceiteEm && aceiteAgora) {
       alteracoes.aceite_privacidade_em = new Date().toISOString();
       alteracoes.versao_politica = VERSAO_POLITICA;
@@ -105,16 +108,13 @@ const PerfilPage = () => {
       alteracoes.aceite_termos_em = new Date().toISOString();
       alteracoes.versao_termos = VERSAO_TERMOS;
     }
-    const { error } = await supabase
-      .from("vt_usuario")
-      .update(alteracoes)
-      .eq("user_id", user.id);
+    // O select confirma que a linha foi mesmo gravada: sem ele, "nenhuma linha alterada" também volta sem erro.
+    const { data: gravado, error } = await supabase.from("vt_usuario").update(alteracoes).eq("user_id", user.id).select("user_id");
     setSaving(false);
-    if (error) {
-      toast.error("Não foi possível salvar", { description: mensagemErro(error) });
+    if (error || !gravado?.length) {
+      toast.error("Não foi possível salvar", { description: error ? mensagemErro(error) : NADA_GRAVADO });
     } else {
       toast.success("Perfil atualizado!");
-      if (precisaCpf) setDocumento(soDigitos(cpfNovo));
       if (alteracoes.aceite_privacidade_em) setAceiteEm(alteracoes.aceite_privacidade_em);
       if (alteracoes.aceite_termos_em) setAceiteTermosEm(alteracoes.aceite_termos_em);
     }
@@ -142,17 +142,21 @@ const PerfilPage = () => {
       .getPublicUrl(path);
 
     const column = type === "perfil" ? "foto_url" : "foto_veiculo_url";
-    const { error: dbErr } = await supabase
+    // O select confirma que a linha foi mesmo gravada: sem ele, "nenhuma linha alterada" também volta sem erro.
+    const { data: gravado, error: dbErr } = await supabase
       .from("vt_usuario")
       .update({ [column]: urlData.publicUrl })
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .select("user_id");
 
-    if (dbErr) {
+    if (dbErr || !gravado?.length) {
       toast.error("Não foi possível salvar a foto", { description: "Tente de novo em instantes." });
+      if (gravacaoRecusada(dbErr)) void descartarFotoNova(path);
     } else {
       if (type === "perfil") setFotoUrl(urlData.publicUrl);
       else setFotoVeiculoUrl(urlData.publicUrl);
       toast.success("Foto atualizada!");
+      void apagarFotoAnterior(type === "perfil" ? fotoUrl : fotoVeiculoUrl, urlData.publicUrl, user.id, type);
     }
     setter(false);
   };
@@ -163,6 +167,32 @@ const PerfilPage = () => {
         <Header />
         <main className="flex flex-1 items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (erroCarga) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex flex-1 items-center justify-center bg-muted/30 py-8">
+          <div role="alert" className="container max-w-md space-y-4 rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-center">
+            <p className="text-foreground">
+              <strong>Não foi possível carregar o seu perfil.</strong> Seus dados não foram alterados. Tente de novo em instantes.
+            </p>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => {
+                setLoading(true);
+                setTentativa((n) => n + 1);
+              }}
+            >
+              Tentar de novo
+            </Button>
+          </div>
         </main>
         <Footer />
       </div>
@@ -227,15 +257,16 @@ const PerfilPage = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {fotoVeiculoUrl ? (
+                {fotoVeiculoUrl && fotoVeiculoUrl !== veiculoNaoAbriu ? (
                   <img
                     src={fotoVeiculoUrl}
                     alt="Veículo"
+                    onError={() => setVeiculoNaoAbriu(fotoVeiculoUrl)}
                     className="mb-4 h-48 w-full rounded-lg object-cover"
                   />
                 ) : (
                   <div className="mb-4 flex h-48 items-center justify-center rounded-lg border border-dashed border-border bg-muted/50">
-                    <p className="text-sm text-muted-foreground">Nenhuma foto do veículo</p>
+                    <p className="text-sm text-muted-foreground">{fotoVeiculoUrl ? "A foto não abriu. Recarregue a página ou envie de novo." : "Nenhuma foto do veículo"}</p>
                   </div>
                 )}
                 <input
@@ -267,25 +298,18 @@ const PerfilPage = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label className="text-xs text-muted-foreground">Nome</Label>
-                  <Input value={nome} disabled className="mt-1 bg-muted/50" />
+                  <Label htmlFor="perfil-nome" className="text-xs text-muted-foreground">Nome</Label>
+                  <Input id="perfil-nome" value={nome} disabled className="mt-1 bg-muted/50" />
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Perfil</Label>
-                  <Input value={nomePersona(tipoUsuario)} disabled className="mt-1 bg-muted/50" />
+                  <Label htmlFor="perfil-tipo" className="text-xs text-muted-foreground">Perfil</Label>
+                  <Input id="perfil-tipo" value={nomePersona(tipoUsuario)} disabled className="mt-1 bg-muted/50" />
                 </div>
-                {soDigitos(documento).length === 11 ? (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">CPF</Label>
-                    <Input value={cpfOculto(documento)} disabled className="mt-1 bg-muted/50" />
-                  </div>
-                ) : (
-                  <div>
-                    <Label htmlFor="cpf-novo" className="text-xs text-muted-foreground">CPF do responsável (obrigatório)</Label>
-                    <Input id="cpf-novo" inputMode="numeric" value={cpfNovo} onChange={(e) => setCpfNovo(e.target.value)} placeholder="000.000.000-00" className="mt-1" />
-                    <p className="mt-1 text-xs text-muted-foreground">Sua conta foi criada com CNPJ. Agora pedimos também o CPF de quem responde por ela.</p>
-                  </div>
-                )}
+                <div>
+                  <Label htmlFor="perfil-cpf" className="text-xs text-muted-foreground">CPF</Label>
+                  <Input id="perfil-cpf" value={cpfOculto(documento)} disabled aria-describedby="cpf-dica" className="mt-1 bg-muted/50" />
+                  <p id="cpf-dica" className="mt-1 text-xs text-muted-foreground">Para corrigir o CPF, escreva para <EmailContato />.</p>
+                </div>
                 <div>
                   <Label htmlFor="cnpj" className="text-xs text-muted-foreground">CNPJ (se tiver)</Label>
                   <Input id="cnpj" inputMode="numeric" value={cnpj} onChange={(e) => setCnpj(e.target.value)} placeholder="00.000.000/0000-00" className="mt-1" />
@@ -339,7 +363,7 @@ const PerfilPage = () => {
                 </div>
                 <Button
                   onClick={handleSave}
-                  className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90"
+                  className="gap-2 bg-accent text-accent-foreground hover:bg-accent-hover"
                   disabled={saving}
                 >
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

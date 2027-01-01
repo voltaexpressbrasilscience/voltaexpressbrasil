@@ -1,5 +1,8 @@
 # Status e caminho até o MVP — Plataforma Volta Express
 
+> **Registro histórico.** Retrato de 06/11/2026. O estado atual está em [MVP.md](MVP.md).
+
+
 > Atualizado em 06/11/2026. Fonte: `docs/ROADMAP.md`, `docs/V3-ANOTACOES.md` (V1–V16), `CHANGELOG.md` e o estado do repositório.
 > **MVP** aqui é: a plataforma em produção aceitando cadastros e anúncios reais, com segurança e LGPD resolvidas e o match v3 funcionando com dados reais.
 

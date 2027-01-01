@@ -68,7 +68,7 @@ flowchart LR
 | `expire_anuncios()` | agendada (pg_cron 03:05 UTC) | Automático |
 
 ## 7. Fluxos principais
-1. **Cadastro:** `auth.signUp` → trigger cria `vt_usuario`.
+1. **Cadastro:** `auth.signInWithOtp` manda o link → o gatilho cria `vt_usuario` vazio → `/completar-cadastro` grava a senha e chama `vt_completar_cadastro`.
 2. **Criar anúncio:** origem/destino preenchidos → `route-distance` devolve polyline, coordenadas e distância → `vt_criar_anuncio` grava tudo numa transação.
 3. **Match:** formulário → rota digitada (quando possível) → função de match no banco → resultados com score e motivos → evento `exibido`.
 4. **Contato:** "Tenho interesse" → `vt_registrar_interesse` (evento `contato`) → abre o WhatsApp.

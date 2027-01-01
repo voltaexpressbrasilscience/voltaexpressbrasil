@@ -10,6 +10,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      containerAriaLabel="Avisos" // o Sonner junta o atalho: o leitor de tela ouve "Avisos alt+T"
       toastOptions={{
         classNames: {
           toast:

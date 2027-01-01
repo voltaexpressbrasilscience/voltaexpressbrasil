@@ -38,7 +38,7 @@ import { formatarData, formatarReais } from "@/lib/formatos";
 import { mensagemErro } from "@/lib/erros";
 
 const ROTULO_STATUS: Record<string, { texto: string; classe: string }> = {
-  ATIVO: { texto: "Ativo", classe: "bg-success/15 text-success border-success/30" },
+  ATIVO: { texto: "Ativo", classe: "bg-success/15 text-success-texto border-success/30" },
   PAUSADO: { texto: "Pausado", classe: "bg-muted text-muted-foreground border-border" },
   ENCERRADO: { texto: "Encerrado", classe: "bg-secondary text-secondary-foreground border-border" },
   EXPIRADO: { texto: "Expirado", classe: "bg-destructive/10 text-destructive border-destructive/30" },
@@ -66,6 +66,8 @@ const PainelPage = () => {
   const [painel, setPainel] = useState<PainelUsuario | null>(null);
   const [anuncios, setAnuncios] = useState<AnuncioCompleto[]>([]);
   const [carregando, setCarregando] = useState(true);
+  // C6: se o carregamento falhar, a tela diz isso (não "você ainda não publicou") e oferece tentar de novo.
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
   const [alterando, setAlterando] = useState<string | null>(null);
   const [encerrando, setEncerrando] = useState<AnuncioCompleto | null>(null);
 
@@ -75,7 +77,9 @@ const PainelPage = () => {
       const [p, lista] = await Promise.all([carregarPainel(), buscarMeusAnuncios(user.id)]);
       setPainel(p);
       setAnuncios(lista);
+      setErroCarga(null);
     } catch (err) {
+      setErroCarga(mensagemErro(err));
       toast.error("Não foi possível carregar o painel", { description: mensagemErro(err) });
     } finally {
       setCarregando(false);
@@ -128,11 +132,30 @@ const PainelPage = () => {
               <h1 className="mb-2 text-3xl font-bold text-foreground">Meu painel</h1>
               <p className="text-muted-foreground">Seus anúncios e o que eles estão gerando nos últimos 30 dias.</p>
             </div>
-            <Button asChild className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+            <Button asChild className="gap-2 bg-accent text-accent-foreground hover:bg-accent-hover">
               <Link to="/criar-anuncio"><Plus className="h-4 w-4" aria-hidden="true" />Novo anúncio</Link>
             </Button>
           </div>
 
+          {erroCarga && (
+            <div role="alert" className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-foreground">
+                <strong>Não foi possível carregar o painel.</strong> {erroCarga}
+              </p>
+              <Button
+                variant="outline"
+                className="min-h-11 shrink-0"
+                onClick={() => {
+                  setCarregando(true);
+                  carregar();
+                }}
+              >
+                Tentar de novo
+              </Button>
+            </div>
+          )}
+
+          {!erroCarga && (
           <section aria-label="Indicadores" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {carregando || !painel ? (
               [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28 w-full rounded-lg" />)
@@ -146,7 +169,9 @@ const PainelPage = () => {
               </>
             )}
           </section>
+          )}
 
+          {!erroCarga && (
           <section aria-label="Meus anúncios" className="space-y-4">
             <h2 className="text-xl font-bold text-foreground">Meus anúncios</h2>
             {carregando ? (
@@ -173,7 +198,7 @@ const PainelPage = () => {
                             <div className="min-w-0 space-y-1">
                               <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
                                 {a.origem_cidade}/{a.origem_estado.trim()}
-                                <ArrowRight className="h-4 w-4 text-muted-foreground" aria-label="para" />
+                                <ArrowRight className="h-4 w-4 text-muted-foreground" role="img" aria-label="para" />
                                 {a.destino_cidade}/{a.destino_estado.trim()}
                                 <Badge variant="outline" className={rotulo.classe}>{rotulo.texto}</Badge>
                               </p>
@@ -225,6 +250,7 @@ const PainelPage = () => {
               </ul>
             )}
           </section>
+          )}
         </div>
       </main>
 
@@ -233,7 +259,7 @@ const PainelPage = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>O frete foi fechado pela Volta Express?</AlertDialogTitle>
             <AlertDialogDescription>
-              {encerrando && `${encerrando.origem_cidade}/${encerrando.origem_estado.trim()} → ${encerrando.destino_cidade}/${encerrando.destino_estado.trim()}. `}
+              {encerrando && `${encerrando.origem_cidade}/${encerrando.origem_estado.trim()} para ${encerrando.destino_cidade}/${encerrando.destino_estado.trim()}. `}
               O anúncio sai do ar nos dois casos. A sua resposta nos ajuda a medir quantas viagens deixaram de rodar vazias.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -242,7 +268,7 @@ const PainelPage = () => {
             <Button variant="outline" onClick={() => confirmarEncerramento(false)}>
               Não, só encerrar
             </Button>
-            <Button className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => confirmarEncerramento(true)}>
+            <Button className="gap-2 bg-accent text-accent-foreground hover:bg-accent-hover" onClick={() => confirmarEncerramento(true)}>
               <Handshake className="h-4 w-4" aria-hidden="true" />Sim, fechamos o frete
             </Button>
           </AlertDialogFooter>

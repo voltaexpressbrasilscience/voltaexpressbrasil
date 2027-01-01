@@ -41,7 +41,12 @@ describe("AnuncioCard", () => {
     expect(screen.getByText("desvio de 0 km")).toBeInTheDocument();
     expect(screen.getByText("Juiz de Fora/MG")).toBeInTheDocument();
     expect(screen.getByText("06/10/2026 – 10/10/2026")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Entre para falar com o anunciante/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Entre para falar com o anunciante, de Juiz de Fora/MG para São Paulo/SP" })).toBeInTheDocument();
+  });
+
+  it("sem o estado, o nome do botão fica só com a cidade", () => {
+    render(<MemoryRouter><AnuncioCard anuncio={{ ...ANUNCIO, origem_estado: "", destino_estado: " " }} /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "Entre para falar com o anunciante, de Juiz de Fora para São Paulo" })).toBeInTheDocument();
   });
 });
 

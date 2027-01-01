@@ -6,6 +6,14 @@
 /* v3 (T4.3): mesma fonte da landing e do Hub (Poppins). */
 @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
 
+/* C7: letra de reserva com a largura da Poppins. Quando a Poppins chega, o texto não muda de tamanho nem empurra a página.
+   É a do próprio aparelho: Arial no Windows e no iPhone, Roboto no Android. O peso 400 foi acertado pelas telas públicas daqui;
+   na landing e no Hub, onde os textos são outros, ele é 112,7%. */
+@font-face { font-family: "Poppins reserva"; font-weight: 400; src: local("Arial"), local("Roboto"); size-adjust: 111.9%; ascent-override: 93.8%; descent-override: 31.3%; line-gap-override: 8.9%; }
+@font-face { font-family: "Poppins reserva"; font-weight: 500; src: local("Arial"), local("Roboto"); size-adjust: 113.5%; ascent-override: 92.5%; descent-override: 30.8%; line-gap-override: 8.8%; }
+@font-face { font-family: "Poppins reserva"; font-weight: 600 700; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 107.1%; ascent-override: 98.0%; descent-override: 32.7%; line-gap-override: 9.3%; }
+@font-face { font-family: "Poppins reserva 2"; font-weight: 600 700; src: local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 113.8%; ascent-override: 92.3%; descent-override: 30.8%; line-gap-override: 8.8%; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -28,19 +36,25 @@
     --secondary-foreground: 215 70% 15%;
 
     --muted: 210 20% 95%;
-    --muted-foreground: 215 15% 45%;
+    --muted-foreground: 215 15% 43%; /* C8: 4,8:1 sobre --muted (antes 4,49:1, abaixo do AA) */
 
     --accent: 10 85% 46%;
     --accent-foreground: 0 0% 100%;
 
     --success: 145 63% 32%;
     --success-foreground: 0 0% 100%;
+    /* P37: texto dos selos sobre fundo claro do próprio tom, >= 4,5:1 */
+    --success-texto: 145 63% 26%;
+    --accent-texto: 10 85% 40%;
+    --accent-hover: 10 85% 40%; /* C8: botão laranja com o mouse em cima; mais escuro, não mais claro (era 4,19:1) */
+    --primary-hover: 221 85% 35%; /* os botões azul e vermelho também escurecem com o mouse em cima */
+    --destructive-hover: 0 72% 35%;
 
     --destructive: 0 72% 42%; /* v3: 6:1 com branco (antes 3,8:1, abaixo do AA em texto) */
     --destructive-foreground: 0 0% 100%;
 
     --border: 214 25% 88%;
-    --input: 214 25% 88%;
+    --input: 214 20% 55%; /* P37: borda do campo com 3,4:1 (antes 1,3:1) */
     --ring: 10 85% 46%;
 
     --radius: 0.75rem;
@@ -50,6 +64,7 @@
     --brand-blue: 221 85% 42%;
     --whatsapp: 142 72% 29%; /* #15803d, mesmo verde da landing (5,02:1 com branco) */
     --whatsapp-foreground: 0 0% 100%;
+    --whatsapp-hover: 142 72% 25%; /* C8: com o mouse em cima, mais escuro (era 4,27:1) */
 
     --sidebar-background: 217 33% 12%;
     --sidebar-foreground: 210 20% 95%;
@@ -104,12 +119,14 @@
 
     --success: 145 60% 40%;
     --success-foreground: 0 0% 100%;
+    --success-texto: 145 60% 55%;
+    --accent-texto: 10 90% 62%;
 
     --destructive: 0 62% 30%;
     --destructive-foreground: 210 40% 98%;
 
     --border: 215 40% 18%;
-    --input: 215 40% 18%;
+    --input: 215 25% 45%; /* P37: borda do campo >= 3:1 no tema escuro */
     --ring: 10 85% 46%;
 
     --sidebar-background: 215 70% 6%;
@@ -228,6 +245,20 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* O cabeçalho fixo tem 65 px: sem esta folga, quem navega com Shift+Tab ou por âncora perde o item atrás dele (WCAG 2.4.11).
+   Não use scroll-padding no html: ele vale também para o cabeçalho, e cada Tab no menu faz a página subir. */
+:where(main, main *, footer *) {
+  scroll-margin-top: 5rem;
+}
+
+/* No campo de data, o foco vai ao dia, ao mês, ao ano e ao calendário, que ficam por dentro e não herdam a folga. */
+input::-webkit-datetime-edit-day-field,
+input::-webkit-datetime-edit-month-field,
+input::-webkit-datetime-edit-year-field,
+input::-webkit-calendar-picker-indicator {
+  scroll-margin-top: 6rem;
 }
 
 /* Fim de index.css */

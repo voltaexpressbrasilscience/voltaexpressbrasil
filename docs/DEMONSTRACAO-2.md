@@ -1,5 +1,10 @@
 # Dados e Roteiro de Demonstração — Volta Express Brasil
 
+> **Registro histórico.** Roteiro do Match v2. Use [DEMONSTRACAO-V3.md](DEMONSTRACAO-V3.md).
+>
+> **Valores retirados.** Os documentos, telefones, e-mails e senhas das contas de demonstração saíram deste arquivo em 26/12/2026. Para demonstrar, crie contas novas no projeto de desenvolvimento. Cada pessoa cria a própria senha, diferente das que já usa, só para o ambiente local. Não escreva a senha em arquivo do projeto.
+
+
 > **Ambiente:** projeto `dev`
 > **Objetivo:** demonstrar o funcionamento da plataforma Volta Express Brasil e validar o comportamento do **Match v2**.
 > **Dados:** todos os nomes, documentos e telefones utilizados neste roteiro são fictícios.
@@ -102,10 +107,10 @@ Os usuários abaixo devem ser criados pela própria tela **Cadastro**.
 | -------- | -------------------------------- |
 | Tipo     | Caminhoneiro                     |
 | Nome     | Carlos Andrade                   |
-| E-mail   | `seu.email+veb-carlos@gmail.com` |
-| CPF      | `020.851.608-59`                 |
-| WhatsApp | `1832462553`                     |
-| Senha    | `79925@caps7`                    |
+| E-mail   | `(retirado)` |
+| CPF      | `(retirado)`                 |
+| WhatsApp | `(retirado)`                     |
+| Senha    | `(retirada)`                    |
 
 ---
 
@@ -115,10 +120,10 @@ Os usuários abaixo devem ser criados pela própria tela **Cadastro**.
 | -------- | ------------------------------- |
 | Tipo     | Caminhoneiro                    |
 | Nome     | Marta Ribeiro                   |
-| E-mail   | `seu.email+veb-marta@gmail.com` |
-| CPF      | `222.222.222-22`                |
+| E-mail   | `(retirado)` |
+| CPF      | `(retirado)`                |
 | WhatsApp | `5532990000002`                 |
-| Senha    | `Teste@123`                     |
+| Senha    | `(retirada)`                     |
 
 ---
 
@@ -128,10 +133,10 @@ Os usuários abaixo devem ser criados pela própria tela **Cadastro**.
 | -------- | ------------------------------------ |
 | Tipo     | Empresa                              |
 | Nome     | Laticínios Serra Verde               |
-| E-mail   | `seu.email+veb-serraverde@gmail.com` |
+| E-mail   | `(retirado)` |
 | CNPJ     | `11.111.111/0001-11`                 |
 | WhatsApp | `5532990000003`                      |
-| Senha    | `Teste@123`                          |
+| Senha    | `(retirada)`                          |
 
 ---
 
@@ -141,10 +146,10 @@ Os usuários abaixo devem ser criados pela própria tela **Cadastro**.
 | -------- | --------------------------------- |
 | Tipo     | Empresa                           |
 | Nome     | Distribuidora Rota Sul            |
-| E-mail   | `seu.email+veb-rotasul@gmail.com` |
+| E-mail   | `(retirado)` |
 | CNPJ     | `22.222.222/0001-22`              |
 | WhatsApp | `5532990000004`                   |
-| Senha    | `Teste@123`                       |
+| Senha    | `(retirada)`                       |
 
 > **WhatsApp real:** se quiser demonstrar a abertura do WhatsApp de verdade, substitua o telefone de um dos usuários por um número controlado por você.
 
@@ -343,13 +348,13 @@ Para executar manualmente:
 Login:
 
 ```text
-seu.email+veb-carlos@gmail.com
+(retirado)
 ```
 
 Senha:
 
 ```text
-79925@caps7
+(retirada)
 ```
 
 Criar:
@@ -366,13 +371,13 @@ Logout.
 Login:
 
 ```text
-seu.email+veb-marta@gmail.com
+(retirado)
 ```
 
 Senha:
 
 ```text
-Teste@123
+(retirada)
 ```
 
 Criar:
@@ -389,13 +394,13 @@ Logout.
 Login:
 
 ```text
-seu.email+veb-serraverde@gmail.com
+(retirado)
 ```
 
 Senha:
 
 ```text
-Teste@123
+(retirada)
 ```
 
 Criar:
@@ -412,13 +417,13 @@ Logout.
 Login:
 
 ```text
-seu.email+veb-rotasul@gmail.com
+(retirado)
 ```
 
 Senha:
 
 ```text
-Teste@123
+(retirada)
 ```
 
 Criar:

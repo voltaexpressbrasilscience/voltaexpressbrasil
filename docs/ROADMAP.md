@@ -1,5 +1,8 @@
 # Roadmap — Volta Express Brasil
 
+> **Registro histórico.** Plano de 2026, anterior ao MVP.md. O estado atual está em [MVP.md](MVP.md).
+
+
 Legenda: ✅ feito (código pronto e testado) · 🔄 depende de você · ⬜ a fazer
 
 ## Princípios

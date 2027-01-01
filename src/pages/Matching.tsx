@@ -4,7 +4,8 @@
  * Resultados ordenados pelo score (0–100), com o motivo de cada match e o mapa da rota pesquisada.
  * v3: cidade com sugestões do IBGE (M3), mapa com a faixa de busca e os resultados (M2), "perto de mim" (M5).
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import SetaDoTrajeto from "@/components/SetaDoTrajeto";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ import { posicaoAtual } from "@/lib/geo-service";
 import { pontoDe, type Ponto } from "@/lib/geo";
 import type { AnuncioCompleto } from "@/lib/anuncio-service";
 import CidadeAutocomplete from "@/components/CidadeAutocomplete";
+import { LimiteDoMapa } from "@/components/LimiteDeErro";
 import type { PontoMapa } from "@/components/RouteMap";
 
 const RouteMap = lazy(() => import("@/components/RouteMap"));
@@ -63,7 +65,7 @@ function pontosDoMapa(anuncios: AnuncioCompleto[]): PontoMapa[] {
   return anuncios.flatMap((a) => {
     const coleta = pontoDe(a.origem_lat, a.origem_lng);
     if (!coleta) return [];
-    const rotulo = `${a.descricao_mercadoria ?? a.tipo_veiculo ?? "Anúncio"} · ${a.origem_cidade} → ${a.destino_cidade}`;
+    const rotulo = `${a.descricao_mercadoria ?? a.tipo_veiculo ?? "Anúncio"} · ${a.origem_cidade} para ${a.destino_cidade}`;
     return [{ id: a.id, coleta, entrega: pontoDe(a.destino_lat, a.destino_lng), score: a.score, rotulo }];
   });
 }
@@ -92,7 +94,7 @@ const CamposTrajeto = ({ prefixo, valor, onChange }: { prefixo: string; valor: T
   return (
     <>
       {LADOS.map(({ lado, cidade, uf, ponto }) => (
-        <div key={lado} className="grid grid-cols-[1fr_96px] gap-2">
+        <div key={lado} className="grid grid-cols-[minmax(0,1fr)_96px] gap-2">
           <div>
             <Label htmlFor={`${prefixo}-${lado}-cidade`} className="text-xs text-muted-foreground">
               Cidade de {lado}
@@ -168,7 +170,23 @@ const MatchingPage = () => {
   const [raioPerto, setRaioPerto] = useState("50");
   const [loading, setLoading] = useState(false);
   const [resultado, setResultado] = useState<ResultadoMatch | null>(null);
+  // C6: se a busca falhar, a tela diz isso em vez de manter o resultado da busca anterior.
+  const [erroBusca, setErroBusca] = useState<string | null>(null);
   const [trajetoPesquisado, setTrajetoPesquisado] = useState<Trajeto | null>(null);
+
+  // No celular, o resultado nasce abaixo do formulário e o aviso cobria o 1º cartão: a tela vai até ele, com o foco no título.
+  const tituloResultado = useRef<HTMLHeadingElement>(null);
+  const mapa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!resultado || !window.matchMedia("(max-width: 1023px)").matches) return;
+    tituloResultado.current?.focus({ preventScroll: true });
+    tituloResultado.current?.scrollIntoView({ block: "start" });
+  }, [resultado]);
+
+  const verNoMapa = () => {
+    mapa.current?.focus({ preventScroll: true });
+    mapa.current?.scrollIntoView({ block: "start" });
+  };
 
   const avisar = (r: ResultadoMatch, rotulo: string) => {
     const n = r.anuncios.length;
@@ -182,6 +200,7 @@ const MatchingPage = () => {
       return;
     }
     setLoading(true);
+    setErroBusca(null);
     setTrajetoPesquisado(trajetoM);
     try {
       const r = await buscarCargasCompativeis({
@@ -194,6 +213,8 @@ const MatchingPage = () => {
       setResultado(r);
       avisar(r, "carga(s)");
     } catch (err) {
+      setResultado(null);
+      setErroBusca(mensagemErro(err));
       toast.error("Não foi possível buscar cargas", { description: mensagemErro(err) });
     } finally {
       setLoading(false);
@@ -207,6 +228,7 @@ const MatchingPage = () => {
       return;
     }
     setLoading(true);
+    setErroBusca(null);
     setTrajetoPesquisado(null);
     try {
       const ponto = await posicaoAtual();
@@ -225,6 +247,8 @@ const MatchingPage = () => {
       setResultado(r);
       avisar(r, "carga(s)");
     } catch (err) {
+      setResultado(null);
+      setErroBusca(mensagemErro(err));
       toast.error("Não foi possível buscar cargas perto de você", { description: mensagemErro(err) });
     } finally {
       setLoading(false);
@@ -238,6 +262,7 @@ const MatchingPage = () => {
       return;
     }
     setLoading(true);
+    setErroBusca(null);
     setTrajetoPesquisado(trajetoE);
     try {
       const r = await buscarVeiculosCompativeis({
@@ -251,6 +276,8 @@ const MatchingPage = () => {
       setResultado(r);
       avisar(r, "veículo(s)");
     } catch (err) {
+      setResultado(null);
+      setErroBusca(mensagemErro(err));
       toast.error("Não foi possível buscar caminhões", { description: mensagemErro(err) });
     } finally {
       setLoading(false);
@@ -296,18 +323,19 @@ const MatchingPage = () => {
             </p>
           </div>
 
-          <Tabs value={tab} onValueChange={(v) => { setTab(v); setResultado(null); setTrajetoPesquisado(null); }}>
+          <Tabs value={tab} onValueChange={(v) => { setTab(v); setResultado(null); setErroBusca(null); setTrajetoPesquisado(null); }}>
             <TabsList className="mb-6 grid w-full max-w-md grid-cols-2">
               <TabsTrigger value="motorista" className="gap-2"><Truck className="h-4 w-4" aria-hidden="true" />Encontrar carga</TabsTrigger>
               <TabsTrigger value="empresa" className="gap-2"><Package className="h-4 w-4" aria-hidden="true" />Encontrar caminhão</TabsTrigger>
             </TabsList>
 
-            <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-              <div>
-                <TabsContent value="motorista" className="mt-0">
+            <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+              {/* min-w-0: proteção extra para o formulário não alargar a página no celular. */}
+              <div className="min-w-0">
+                <TabsContent value="motorista" tabIndex={-1} className="mt-0">
                   <Card className="border-border shadow-card">
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-lg"><Truck className="h-5 w-5 text-accent" aria-hidden="true" />Meu caminhão e minha rota</CardTitle>
+                      <h2 className="flex items-center gap-2 text-lg font-semibold leading-none tracking-tight"><Truck className="h-5 w-5 text-accent" aria-hidden="true" />Meu caminhão e minha rota</h2>
                     </CardHeader>
                     <CardContent>
                       <form onSubmit={handleSearchMotorista} className="space-y-4">
@@ -333,13 +361,13 @@ const MatchingPage = () => {
                           <Label htmlFor="m-frio" className="text-xs text-muted-foreground">Veículo refrigerado</Label>
                           <Switch id="m-frio" checked={refrigerado} onCheckedChange={setRefrigerado} />
                         </div>
-                        <Button type="submit" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
+                        <Button type="submit" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover" disabled={loading}>
                           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
                           {loading ? "Buscando..." : "Encontrar cargas"}
                         </Button>
                         <div className="space-y-2 rounded-lg border border-dashed border-border p-3">
                           <p className="text-xs text-muted-foreground">Parado e procurando carga? Use a sua localização atual.</p>
-                          <div className="grid grid-cols-[96px_1fr] gap-2">
+                          <div className="grid gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
                             <div>
                               <Label htmlFor="m-raio-perto" className="sr-only">Raio da busca</Label>
                               <Select value={raioPerto} onValueChange={setRaioPerto}>
@@ -357,10 +385,10 @@ const MatchingPage = () => {
                   </Card>
                 </TabsContent>
 
-                <TabsContent value="empresa" className="mt-0">
+                <TabsContent value="empresa" tabIndex={-1} className="mt-0">
                   <Card className="border-border shadow-card">
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-lg"><Package className="h-5 w-5 text-accent" aria-hidden="true" />Minha carga</CardTitle>
+                      <h2 className="flex items-center gap-2 text-lg font-semibold leading-none tracking-tight"><Package className="h-5 w-5 text-accent" aria-hidden="true" />Minha carga</h2>
                     </CardHeader>
                     <CardContent>
                       <form onSubmit={handleSearchEmpresa} className="space-y-4">
@@ -386,7 +414,7 @@ const MatchingPage = () => {
                           <Label htmlFor="e-frio" className="text-xs text-muted-foreground">Exige refrigeração</Label>
                           <Switch id="e-frio" checked={refrigeradoE} onCheckedChange={setRefrigeradoE} />
                         </div>
-                        <Button type="submit" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
+                        <Button type="submit" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover" disabled={loading}>
                           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
                           {loading ? "Buscando..." : "Encontrar veículos"}
                         </Button>
@@ -396,9 +424,9 @@ const MatchingPage = () => {
                 </TabsContent>
               </div>
 
-              <section aria-live="polite" aria-busy={loading} className="space-y-4">
+              <section aria-live="polite" aria-busy={loading} className="min-w-0 space-y-4">
                 {temMapa && !loading && (
-                  <Card className="overflow-hidden border-border shadow-card">
+                  <Card ref={mapa} tabIndex={-1} role="region" aria-label="Mapa da busca" className="overflow-hidden border-border shadow-card">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 text-sm">
                       <span className="flex items-center gap-2 font-medium text-foreground">
                         {ehPerto ? (
@@ -406,14 +434,14 @@ const MatchingPage = () => {
                         ) : trajetoPesquisado ? (
                           <>
                             <Route className="h-4 w-4 text-accent" aria-hidden="true" />
-                            {trajetoPesquisado.origemCidade}/{trajetoPesquisado.origemEstado} → {trajetoPesquisado.destinoCidade}/{trajetoPesquisado.destinoEstado}
+                            {trajetoPesquisado.origemCidade}/{trajetoPesquisado.origemEstado} <SetaDoTrajeto /> {trajetoPesquisado.destinoCidade}/{trajetoPesquisado.destinoEstado}
                           </>
                         ) : null}
                       </span>
                       {resultado && <span className="text-xs text-muted-foreground">{textoModo(resultado)}</span>}
                     </div>
                     <div className="h-[300px] sm:h-[380px]">
-                      <Suspense fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
+                      <LimiteDoMapa><Suspense fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
                         <RouteMap
                           origemCidade={ehPerto ? "" : trajetoPesquisado?.origemCidade ?? ""}
                           origemEstado={ehPerto ? "" : trajetoPesquisado?.origemEstado ?? ""}
@@ -425,7 +453,7 @@ const MatchingPage = () => {
                           centro={resultado?.perto ?? null}
                           pontos={resultado ? pontosDoMapa(resultado.anuncios) : []}
                         />
-                      </Suspense>
+                      </Suspense></LimiteDoMapa>
                     </div>
                   </Card>
                 )}
@@ -441,6 +469,11 @@ const MatchingPage = () => {
                       </Card>
                     ))}
                   </div>
+                ) : erroBusca ? (
+                  <div role="alert" className="flex flex-col items-center justify-center rounded-lg border border-destructive/30 bg-destructive/10 px-6 py-12 text-center">
+                    <p className="text-lg font-medium text-foreground">Não foi possível buscar agora</p>
+                    <p className="mt-1 max-w-md text-sm text-muted-foreground">{erroBusca} Confira a conexão e busque de novo: os filtros continuam preenchidos.</p>
+                  </div>
                 ) : resultado === null ? (
                   <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
                     <Zap className="mb-4 h-12 w-12 text-muted-foreground/40" aria-hidden="true" />
@@ -454,17 +487,24 @@ const MatchingPage = () => {
                 ) : resultado.anuncios.length === 0 ? (
                   <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
                     <MapPin className="mb-4 h-12 w-12 text-muted-foreground/40" aria-hidden="true" />
-                    <p className="text-lg font-medium text-foreground">Nenhum resultado compatível agora</p>
+                    <h2 ref={tituloResultado} tabIndex={-1} className="font-body text-lg font-medium tracking-normal text-foreground">Nenhum resultado compatível agora</h2>
                     <p className="mt-1 max-w-md text-sm text-muted-foreground">
                       Amplie as datas, retire a UF ou publique seu anúncio: ele passa a aparecer para o outro lado automaticamente.
                     </p>
                   </div>
                 ) : (
                   <>
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <h2 ref={tituloResultado} tabIndex={-1} className="flex items-center gap-2 font-body text-sm font-normal tracking-normal text-muted-foreground">
                       <Info className="h-4 w-4" aria-hidden="true" />
                       {resultado.anuncios.length} resultado(s), do melhor para o pior encaixe
-                    </p>
+                    </h2>
+                    {/* No celular o mapa fica acima da tela: a explicação da nota aparece também aqui. */}
+                    {temMapa && (
+                      <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground lg:hidden">
+                        {textoModo(resultado)}
+                        <Button type="button" variant="link" size="sm" className="px-0 text-xs underline" onClick={verNoMapa}>ver no mapa</Button>
+                      </p>
+                    )}
                     <div className="grid gap-4 sm:grid-cols-2">
                       {resultado.anuncios.map((a) => <AnuncioCard key={a.id} anuncio={a} />)}
                     </div>

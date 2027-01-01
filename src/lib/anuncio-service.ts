@@ -4,6 +4,7 @@
  * O telefone do anunciante só é liberado por vt_registrar_interesse, que registra o contato (P1/M2).
  */
 import { supabase } from "@/integrations/supabase/client";
+import { NADA_GRAVADO } from "@/lib/erros";
 import type { RotaCalculada } from "@/lib/rota-service";
 
 export interface AnuncioCompleto {
@@ -176,9 +177,20 @@ type LinhaAnuncio = {
 const COLUNAS_ANUNCIO =
   "id, tipo_anuncio, valor_sugerido, data_disponivel_inicio, data_disponivel_fim, created_at, veiculo_id, mercadoria_id, origem_id, destino_id, user_id, status, distancia_km";
 
-/* Completa os anúncios com localizações, veículo, carroceria, mercadoria e anunciante. */
+/* Cada bloco vira um endereço com até 200 códigos de cidade (uns 8 KB); com mais que isso, o servidor pode recusar o pedido. */
+const BLOCO = 100;
+/* Anúncios por pedido na busca completa. */
+const POR_PEDIDO = 200;
+
+/* Completa os anúncios em blocos, na mesma ordem. Se um bloco falhar, tudo falha: lista pela metade engana (P-06). */
 async function hidratar(anuncios: LinhaAnuncio[]): Promise<AnuncioCompleto[]> {
-  if (anuncios.length === 0) return [];
+  const blocos: LinhaAnuncio[][] = [];
+  for (let i = 0; i < anuncios.length; i += BLOCO) blocos.push(anuncios.slice(i, i + BLOCO));
+  return (await Promise.all(blocos.map(hidratarBloco))).flat();
+}
+
+/* Completa um bloco com localizações, veículo, carroceria, mercadoria e anunciante. */
+async function hidratarBloco(anuncios: LinhaAnuncio[]): Promise<AnuncioCompleto[]> {
   const locIds = [...new Set(anuncios.flatMap((a) => [a.origem_id, a.destino_id]).filter(Boolean))] as string[];
   const veiculoIds = [...new Set(anuncios.map((a) => a.veiculo_id).filter(Boolean))] as string[];
   const mercadoriaIds = [...new Set(anuncios.map((a) => a.mercadoria_id).filter(Boolean))] as string[];
@@ -191,6 +203,10 @@ async function hidratar(anuncios: LinhaAnuncio[]): Promise<AnuncioCompleto[]> {
     mercadoriaIds.length > 0 ? supabase.from("vt_mercadoria").select("*").in("id", mercadoriaIds) : { data: [], error: null },
     userIds.length > 0 ? supabase.rpc("vt_anunciantes", { ids: userIds }) : { data: [], error: null },
   ]);
+
+  // Sem cidade, veículo ou anunciante o card fica vazio e engana: qualquer falha aqui vira erro da busca (P-06).
+  const falha = [locRes, veiRes, carRes, merRes, usrRes].find((r) => r.error)?.error;
+  if (falha) throw falha;
 
   const locs = new Map((locRes.data ?? []).map((l) => [l.id, l]));
   const veis = new Map((veiRes.data ?? []).map((v) => [v.id, v]));
@@ -239,17 +255,31 @@ async function hidratar(anuncios: LinhaAnuncio[]): Promise<AnuncioCompleto[]> {
   });
 }
 
-/* Anúncios ativos e dentro da validade, para a vitrine e a busca. */
-export async function buscarAnuncios(): Promise<AnuncioCompleto[]> {
-  const { data, error } = await supabase
-    .from("vt_anuncio")
-    .select(COLUNAS_ANUNCIO)
-    .eq("status", "ATIVO")
-    .gte("data_disponivel_fim", hojeISO())
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (error) throw error;
-  return hidratar((data ?? []) as LinhaAnuncio[]);
+const anunciosAtivos = () =>
+  supabase.from("vt_anuncio").select(COLUNAS_ANUNCIO).eq("status", "ATIVO").gte("data_disponivel_fim", hojeISO());
+
+/*
+ * Anúncios ativos e dentro da validade.
+ * Com `maximo`: só os mais novos (vitrine da home). Sem ele: todos, para os filtros valerem para a lista inteira.
+ * A lista completa vem em partes, pela ordem do id: quem é publicado ou encerrado no meio não repete nem pula os outros.
+ */
+export async function buscarAnuncios(maximo?: number): Promise<AnuncioCompleto[]> {
+  if (maximo) {
+    const { data, error } = await anunciosAtivos().order("created_at", { ascending: false }).limit(maximo);
+    if (error) throw error;
+    return hidratar((data ?? []) as LinhaAnuncio[]);
+  }
+  const todos: LinhaAnuncio[] = [];
+  for (;;) {
+    const consulta = anunciosAtivos();
+    const ultimo = todos.at(-1)?.id;
+    const { data, error } = await (ultimo ? consulta.gt("id", ultimo) : consulta).order("id").limit(POR_PEDIDO);
+    if (error) throw error;
+    const parte = (data ?? []) as LinhaAnuncio[];
+    // Só acaba quando não vem ninguém novo: uma parte menor pode ser o teto do servidor, e não o fim da lista.
+    if (parte.length === 0 || parte.at(-1)?.id === ultimo) return hidratar(todos);
+    todos.push(...parte);
+  }
 }
 
 /* Todos os anúncios do próprio usuário (qualquer status), para o painel. */
@@ -297,7 +327,9 @@ export async function carregarBaseVolta(anuncioId: string): Promise<BaseVolta | 
     .eq("id", anuncioId)
     .eq("tipo_anuncio", "V")
     .maybeSingle();
-  if (error || !data) return null;
+  // C6: falha de rede não é "anúncio não encontrado"; a tela tem um aviso para cada caso.
+  if (error) throw error;
+  if (!data) return null;
   const linha = data as LinhaAnuncio;
   const [completo] = await hidratar([linha]);
   if (!completo || !linha.veiculo_id) return null;
@@ -321,8 +353,10 @@ export async function carregarBaseVolta(anuncioId: string): Promise<BaseVolta | 
 
 /* Pausa, reativa ou encerra um anúncio do próprio usuário. */
 export async function alterarStatusAnuncio(anuncioId: string, status: StatusAnuncio): Promise<void> {
-  const { error } = await supabase.from("vt_anuncio").update({ status }).eq("id", anuncioId);
+  // Sem o select, "nenhuma linha alterada" também volta sem erro, e a tela diria que deu certo.
+  const { data, error } = await supabase.from("vt_anuncio").update({ status }).eq("id", anuncioId).select("id");
   if (error) throw error;
+  if (!data?.length) throw new Error(NADA_GRAVADO);
 }
 
 /*

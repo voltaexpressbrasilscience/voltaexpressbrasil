@@ -1,9 +1,8 @@
 /*
  * route-cities — cidades ao longo de uma rota (Google Directions + Geocoding reverso).
  * Legado: o Match v2 não usa mais esta função (a rota é gravada no anúncio e comparada no banco).
- * Mantida para compatibilidade, com CORS restrito, login obrigatório e limite de chamadas (P2).
+ * Nenhuma tela chama esta função: não publicar. O código fica, com CORS restrito, login obrigatório e limite de chamadas (P2).
  */
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { responder, validarRequisicao } from "../_shared/seguranca.ts";
 
 const stateMap: Record<string, string> = {
@@ -22,11 +21,11 @@ function normalizeState(name: string): string {
 }
 
 Deno.serve(async (req) => {
-  const validacao = await validarRequisicao(req);
-  if ("erro" in validacao) return validacao.erro;
-  const { origin, destination } = validacao.dados;
-
   try {
+    const validacao = await validarRequisicao(req);
+    if ("erro" in validacao) return validacao.erro;
+    const { origin, destination } = validacao.dados;
+
     const GOOGLE_MAPS_API_KEY = Deno.env.get("GOOGLE_MAPS_API_KEY");
     if (!GOOGLE_MAPS_API_KEY) {
       throw new Error("GOOGLE_MAPS_API_KEY is not configured");
@@ -42,7 +41,7 @@ Deno.serve(async (req) => {
     const data = await res.json();
 
     if (data.status !== "OK" || !data.routes?.length) {
-      return responder(req, { cities: [], error: `Directions API: ${data.status}`, detail: data.error_message });
+      return responder(req, { cities: [], error: "Não foi possível achar as cidades da rota", status: data.status });
     }
 
     const route = data.routes[0];
@@ -81,9 +80,9 @@ Deno.serve(async (req) => {
 
     return responder(req, { cities });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error("route-cities error:", message);
-    return responder(req, { error: message }, 500);
+    // O texto do erro pode trazer o endereço da chamada, com a chave do Google: não vai para a resposta nem para o registro.
+    console.error("route-cities falhou:", err instanceof Error ? err.name : "erro");
+    return responder(req, { error: "Não foi possível calcular a rota agora" }, 500);
   }
 });
 
@@ -129,7 +128,7 @@ async function reverseGeocode(
     const data = await res.json();
     
     if (data.status !== "OK") {
-      console.log(`Geocode failed for ${lat},${lng}: ${data.status} - ${data.error_message || ""}`);
+      console.log("route-cities: geocodificação sem resultado:", data.status);
       return;
     }
     
@@ -154,7 +153,7 @@ async function reverseGeocode(
       }
     }
   } catch (e) {
-    console.log(`Geocode error for ${lat},${lng}:`, e);
+    console.log("route-cities: geocodificação falhou:", e instanceof Error ? e.name : "erro");
   }
 }
 

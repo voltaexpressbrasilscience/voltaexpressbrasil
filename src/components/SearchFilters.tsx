@@ -43,9 +43,9 @@ const SearchFilters = ({ filters, onFiltersChange, onReset }: SearchFiltersProps
 
         <div className="space-y-4">
           <div>
-            <Label className="text-xs text-muted-foreground">Tipo de Anúncio</Label>
+            <Label htmlFor="filtro-tipo" className="text-xs text-muted-foreground">Tipo de Anúncio</Label>
             <Select value={filters.tipoAnuncio} onValueChange={(v) => update("tipoAnuncio", v)}>
-              <SelectTrigger className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectTrigger id="filtro-tipo" className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="V">Veículo Disponível</SelectItem>
@@ -55,9 +55,9 @@ const SearchFilters = ({ filters, onFiltersChange, onReset }: SearchFiltersProps
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground">Estado Origem</Label>
+            <Label htmlFor="filtro-origem" className="text-xs text-muted-foreground">Estado Origem</Label>
             <Select value={filters.origemEstado} onValueChange={(v) => update("origemEstado", v)}>
-              <SelectTrigger className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectTrigger id="filtro-origem" className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
                 {estados.map((e) => (<SelectItem key={e} value={e}>{e}</SelectItem>))}
@@ -66,9 +66,9 @@ const SearchFilters = ({ filters, onFiltersChange, onReset }: SearchFiltersProps
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground">Estado Destino</Label>
+            <Label htmlFor="filtro-destino" className="text-xs text-muted-foreground">Estado Destino</Label>
             <Select value={filters.destinoEstado} onValueChange={(v) => update("destinoEstado", v)}>
-              <SelectTrigger className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectTrigger id="filtro-destino" className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
                 {estados.map((e) => (<SelectItem key={e} value={e}>{e}</SelectItem>))}
@@ -77,9 +77,9 @@ const SearchFilters = ({ filters, onFiltersChange, onReset }: SearchFiltersProps
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground">Tipo de Veículo</Label>
+            <Label htmlFor="filtro-veiculo" className="text-xs text-muted-foreground">Tipo de Veículo</Label>
             <Select value={filters.tipoVeiculo} onValueChange={(v) => update("tipoVeiculo", v)}>
-              <SelectTrigger className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectTrigger id="filtro-veiculo" className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
                 {tiposVeiculo.map((t) => (<SelectItem key={t} value={t}>{t}</SelectItem>))}
@@ -88,9 +88,9 @@ const SearchFilters = ({ filters, onFiltersChange, onReset }: SearchFiltersProps
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground">Tipo de Carroceria</Label>
+            <Label htmlFor="filtro-carroceria" className="text-xs text-muted-foreground">Tipo de Carroceria</Label>
             <Select value={filters.tipoCarroceria} onValueChange={(v) => update("tipoCarroceria", v)}>
-              <SelectTrigger className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectTrigger id="filtro-carroceria" className="mt-1"><SelectValue placeholder="Todos" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
                 {tiposCarroceria.map((t) => (<SelectItem key={t} value={t}>{t}</SelectItem>))}
@@ -99,8 +99,8 @@ const SearchFilters = ({ filters, onFiltersChange, onReset }: SearchFiltersProps
           </div>
 
           <div className="flex items-center justify-between rounded-lg border border-border p-3">
-            <Label className="text-xs text-muted-foreground">Apenas Refrigerado</Label>
-            <Switch checked={filters.refrigerado} onCheckedChange={(v) => update("refrigerado", v)} />
+            <Label htmlFor="filtro-refrigerado" className="text-xs text-muted-foreground">Apenas Refrigerado</Label>
+            <Switch id="filtro-refrigerado" checked={filters.refrigerado} onCheckedChange={(v) => update("refrigerado", v)} />
           </div>
         </div>
       </CardContent>

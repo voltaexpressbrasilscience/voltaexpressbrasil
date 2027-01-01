@@ -37,13 +37,14 @@ const Footer = () => {
   return (
     <footer className="border-t border-white/10 bg-[hsl(var(--sidebar-background))] text-white">
       <div className="container py-12">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        {/* De 1024 a 1279 px, as colunas dos links e do contato têm a largura do próprio texto: telefone e e-mail inteiros. */}
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[minmax(11rem,1fr)_auto_auto_auto] lg:gap-x-6 xl:grid-cols-4 xl:gap-x-10">
           <div className="space-y-5">
-            <img src={logo} alt="Volta Express Brasil" className="h-14 w-auto object-contain" />
+            <img src={logo} alt="Volta Express Brasil" className="h-14 w-auto object-contain" width={84} height={56} loading="lazy" decoding="async" />
             <p className="text-sm leading-relaxed text-white/80">
               Conectamos quem tem caminhão a quem tem carga no mesmo caminho, para nenhuma viagem voltar vazia.
             </p>
-            <ul className="flex flex-wrap items-center gap-2" aria-label="Redes sociais">
+            <ul className="flex flex-wrap items-center gap-2 lg:max-xl:gap-1" aria-label="Redes sociais">
               {REDES.map((r) => {
                 const Icone = ICONES[r.nome];
                 return (
@@ -96,15 +97,16 @@ const Footer = () => {
             <h2 className={tituloClasse}>Fale com a gente</h2>
             <ul className="space-y-3 text-sm">
               <li>
-                <a href={`mailto:${CONTATO.email}`} className="flex items-center gap-3 text-white/90 hover:text-white">
+                <a href={`mailto:${CONTATO.email}`} aria-label={CONTATO.email} className="flex items-center gap-3 text-white/90 hover:text-white">
                   <span className="rounded-md bg-white/10 p-2"><Mail className="h-4 w-4" aria-hidden="true" /></span>
-                  <span className="break-all">{CONTATO.email}</span>
+                  {/* Se não couber, quebra antes do @, e não no meio do nome. O aria-label mantém o endereço inteiro na leitura. */}
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{CONTATO.email.split("@")[0]}<wbr />@{CONTATO.email.split("@")[1]}</span>
                 </a>
               </li>
               <li>
                 <a href={`https://wa.me/${CONTATO.whatsapp}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-white/90 hover:text-white">
                   <span className="rounded-md bg-white/10 p-2"><Phone className="h-4 w-4" aria-hidden="true" /></span>
-                  WhatsApp {CONTATO.whatsappTexto}
+                  <span>WhatsApp <span className="whitespace-nowrap">{CONTATO.whatsappTexto}</span></span>
                 </a>
               </li>
             </ul>
@@ -114,8 +116,8 @@ const Footer = () => {
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/70 md:flex-row">
           <p>© {new Date().getFullYear()} Volta Express Brasil. Cadastro gratuito; a negociação do frete é direta entre as partes.</p>
           <div className="flex gap-4">
-            <Link to="/privacidade" className="hover:text-white">Privacidade</Link>
-            <Link to="/termos" className="hover:text-white">Termos</Link>
+            <Link to="/privacidade" className="inline-flex min-h-6 items-center hover:text-white max-md:min-h-11">Privacidade</Link>
+            <Link to="/termos" className="inline-flex min-h-6 items-center hover:text-white max-md:min-h-11">Termos</Link>
           </div>
         </div>
       </div>

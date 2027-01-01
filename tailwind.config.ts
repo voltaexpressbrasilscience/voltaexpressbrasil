@@ -8,15 +8,15 @@ export default {
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: "min(2rem, 32px)", // a margem da página não cresce com a letra: sobra lugar para o texto
       screens: {
         "2xl": "1400px",
       },
     },
     extend: {
       fontFamily: {
-        heading: ['Poppins', 'system-ui', 'sans-serif'],
-        body: ['Poppins', 'system-ui', 'sans-serif'],
+        heading: ['Poppins', '"Poppins reserva"', '"Poppins reserva 2"', 'system-ui', 'sans-serif'],
+        body: ['Poppins', '"Poppins reserva"', '"Poppins reserva 2"', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -27,6 +27,7 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
+          hover: "hsl(var(--primary-hover))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -35,6 +36,7 @@ export default {
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
+          hover: "hsl(var(--destructive-hover))",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
@@ -43,10 +45,13 @@ export default {
         accent: {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
+          texto: "hsl(var(--accent-texto))",
+          hover: "hsl(var(--accent-hover))",
         },
         whatsapp: {
           DEFAULT: "hsl(var(--whatsapp))",
           foreground: "hsl(var(--whatsapp-foreground))",
+          hover: "hsl(var(--whatsapp-hover))",
         },
         brand: {
           orange: "hsl(var(--brand-orange))",
@@ -56,6 +61,7 @@ export default {
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
+          texto: "hsl(var(--success-texto))",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",

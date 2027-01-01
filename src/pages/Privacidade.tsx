@@ -7,6 +7,7 @@
 import { Link } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EmailContato from "@/components/EmailContato";
 import { CONTATO, VERSAO_POLITICA_TEXTO } from "@/lib/privacidade";
 
 const SECOES = [
@@ -57,7 +58,7 @@ const Privacidade = () => (
           <ol className="grid gap-1 sm:grid-cols-2">
             {SECOES.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="text-primary underline-offset-2 hover:underline">
+                <a href={`#${s.id}`} className="inline-flex min-h-8 items-center text-primary underline-offset-2 hover:underline">
                   {s.titulo}
                 </a>
               </li>
@@ -73,7 +74,7 @@ const Privacidade = () => (
           </p>
           <p>
             O canal do Encarregado pelo tratamento de dados pessoais (art. 41 da LGPD) é o e-mail{" "}
-            <a href={`mailto:${CONTATO.email}`} className="text-primary underline">{CONTATO.email}</a>.
+            <EmailContato />.
           </p>
         </Secao>
 
@@ -91,7 +92,12 @@ const Privacidade = () => (
         </Secao>
 
         <Secao id="finalidades">
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            tabIndex={0}
+            role="region"
+            aria-label="Tabela das finalidades do tratamento (role para o lado no celular)"
+          >
             <table className="w-full min-w-[520px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-foreground">
@@ -164,7 +170,7 @@ const Privacidade = () => (
           </ul>
           <p>
             Para exercer qualquer direito, escreva para{" "}
-            <a href={`mailto:${CONTATO.email}`} className="text-primary underline">{CONTATO.email}</a>.
+            <EmailContato />.
             Podemos pedir uma confirmação de identidade para proteger a sua conta. Respondemos em até 15 dias.
             Você também pode reclamar na Autoridade Nacional de Proteção de Dados (ANPD).
           </p>
@@ -208,7 +214,7 @@ const Privacidade = () => (
 
         <Secao id="contato">
           <p>
-            E-mail: <a href={`mailto:${CONTATO.email}`} className="text-primary underline">{CONTATO.email}</a>
+            E-mail: <EmailContato />
             <br />
             WhatsApp:{" "}
             <a href={`https://wa.me/${CONTATO.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">
@@ -216,7 +222,7 @@ const Privacidade = () => (
             </a>
           </p>
           <p>
-            <Link to="/cadastro" className="font-semibold text-primary underline">Voltar ao cadastro</Link>
+            <Link to="/cadastro" className="inline-flex min-h-11 items-center font-semibold text-primary underline">Voltar ao cadastro</Link>
           </p>
         </Secao>
       </article>

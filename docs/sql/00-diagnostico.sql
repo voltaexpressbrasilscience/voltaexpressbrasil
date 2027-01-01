@@ -38,7 +38,12 @@ UNION ALL SELECT 'M3: pesos v3',             EXISTS (SELECT 1 FROM information_s
 -- novas da v3.2 (migrações 20261109120000 e 20261110120000):
 UNION ALL SELECT 'V3.2: peso e volume no banco', EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname='public' AND p.proname='vt_criar_anuncio' AND p.prosrc LIKE '%Informe o peso%')
 UNION ALL SELECT 'V3.2: aceite dos Termos',      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='vt_usuario'    AND column_name='aceite_termos_em')
-UNION ALL SELECT 'V3.2: cadastro grava Termos',  EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname='public' AND p.proname='handle_new_user' AND p.prosrc LIKE '%versao_termos%');
+UNION ALL SELECT 'V3.2: cadastro grava Termos',  EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname='public' AND p.proname IN ('handle_new_user', 'vt_completar_cadastro') AND p.prosrc LIKE '%versao_termos%')
+-- novas da v3.3 e da v3.4 (migrações 20261228190000 e 20261228210000). A v3.4 troca os gatilhos da v3.3:
+UNION ALL SELECT 'V3.3: CPF pode ficar vazio', (SELECT is_nullable = 'YES' FROM information_schema.columns WHERE table_schema='public' AND table_name='vt_usuario' AND column_name='documento')
+UNION ALL SELECT 'V3.4: cadastro depois do link', EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname='public' AND p.proname='vt_completar_cadastro')
+UNION ALL SELECT 'V3.4: travas ligadas', (SELECT count(*) FROM pg_trigger WHERE tgname IN ('vt_usuario_trava_documento', 'vt_anuncio_cadastro_completo', 'vt_match_evento_cadastro_completo') AND tgenabled = 'O') = 3
+UNION ALL SELECT 'V3.4: a cópia da v3.3 saiu', to_regprocedure('public.handle_email_confirmado()') IS NULL;
 
 -- 4. P1: visitante não pode ler vt_usuario (esperado: nenhuma política com "Public can view")
 SELECT policyname, cmd, roles FROM pg_policies

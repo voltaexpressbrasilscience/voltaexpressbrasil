@@ -4,6 +4,7 @@
  * R1: a aba inicial segue a persona do cadastro (C → Veículo, E → Carga); as duas continuam disponíveis.
  * v3: cidade com sugestões do IBGE (M3); "Anunciar a volta" (Q5) pré-preenche com ?volta=<id do anúncio de ida>;
  * a referência de valor usa o R$/km do tipo de veículo, quando cadastrado (Q6).
+ * Sem a distância automática, a pessoa pode digitar os km: servem só para a referência e o aviso do piso, e não são gravados.
  */
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -15,21 +16,26 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { tiposVeiculo, tiposCarroceria, categoriasCarga, estados } from "@/lib/catalogos";
 import { criarAnuncioVeiculo, criarAnuncioCarga, carregarBaseVolta, hojeISO } from "@/lib/anuncio-service";
+import AvisoPiso from "@/components/AvisoPiso";
 import CidadeAutocomplete from "@/components/CidadeAutocomplete";
 import { calcularRota, type RotaCalculada } from "@/lib/rota-service";
-import { useValorReferenciaKm, formatarValorKm, valorDeReferencia } from "@/lib/config-service";
+import { useValorReferenciaKm, formatarValorKm } from "@/lib/config-service";
 import { formatarReais } from "@/lib/formatos";
 import { mensagemErro } from "@/lib/erros";
+import { pisosPossiveis, referenciaComPiso } from "@/lib/frete/referencia";
 
 /* Converte o texto do campo numérico em número ou undefined. */
 const numero = (v: string) => (v ? Number(v) : undefined);
+
+/* Teto da distância digitada: acima disso é erro de digitação. */
+const KM_MAXIMO = 9999;
 
 /* Página de criação de anúncio. */
 const CriarAnuncioPage = () => {
@@ -63,8 +69,20 @@ const CriarAnuncioPage = () => {
   const [dataFim, setDataFim] = useState("");
   const [valorSugerido, setValorSugerido] = useState("");
   const [rota, setRota] = useState<RotaCalculada | null>(null);
+  const [semDistancia, setSemDistancia] = useState(false);
+  const [kmDigitado, setKmDigitado] = useState("");
+  const kmInformado = semDistancia && Number(kmDigitado) >= 1 && Number(kmDigitado) <= KM_MAXIMO ? Number(kmDigitado) : undefined;
   const valorKm = useValorReferenciaKm(tipoAnuncio === "V" ? tipoVeiculo : null);
-  const valorReferencia = rota?.distanciaKm ? valorDeReferencia(rota.distanciaKm, valorKm) : 0;
+  // A referência nunca fica abaixo do piso mínimo da ANTT (P49).
+  const viagem = { tipoAnuncio, km: rota?.distanciaKm ?? kmInformado, valorKm, dataISO: hojeISO(), tipoVeiculo, categoria: categoriaCarga };
+  const referencia = referenciaComPiso(viagem);
+  // Carreta de 5 ou 6 eixos: um valor para cada. Quem escolhe um diz quantos eixos tem, e o aviso passa a usar só esse piso.
+  const [eixosEscolhidos, setEixosEscolhidos] = useState<{ tipo: string; eixos: number } | null>(null);
+  const pisos = pisosPossiveis(viagem);
+  const pisosDoAviso = pisos.filter((p) => eixosEscolhidos?.tipo !== tipoVeiculo || pisos.length === 1 || p.eixos === eixosEscolhidos.eixos);
+  const porEixos = pisos.map(({ eixos }) => ({ eixos, valor: referenciaComPiso({ ...viagem, eixos }).valor }));
+  const variaComEixos = new Set(porEixos.map((o) => o.valor)).size > 1;
+  const valorReferencia = referencia.valor;
   const [calculatingRoute, setCalculatingRoute] = useState(false);
 
   useEffect(() => {
@@ -103,7 +121,14 @@ const CriarAnuncioPage = () => {
       setDataInicio(b.dataInicio);
       setDataFim(b.dataFim);
       toast.info("Volta preenchida", {
-        description: `${b.origemCidade}/${b.origemEstado} → ${b.destinoCidade}/${b.destinoEstado}. Confira as datas e o valor antes de publicar.`,
+        description: `${b.origemCidade}/${b.origemEstado} para ${b.destinoCidade}/${b.destinoEstado}. Confira as datas e o valor antes de publicar.`,
+      });
+    }).catch((err) => {
+      // C6: sem isto, uma falha de rede deixava o formulário em branco sem dizer nada.
+      console.error(err);
+      if (!ativo) return;
+      toast.error("Não foi possível carregar o anúncio de ida.", {
+        description: "Confira a conexão e abra \"Anunciar a volta\" de novo pelo painel.",
       });
     });
     return () => {
@@ -113,6 +138,9 @@ const CriarAnuncioPage = () => {
 
   useEffect(() => {
     setRota(null);
+    setSemDistancia(false);
+    setKmDigitado("");
+    setCalculatingRoute(false);
     if (!origemCidade || !origemEstado || !destinoCidade || !destinoEstado) return;
     let ativo = true;
     const timer = setTimeout(async () => {
@@ -120,6 +148,7 @@ const CriarAnuncioPage = () => {
       const r = await calcularRota({ cidade: origemCidade, uf: origemEstado }, { cidade: destinoCidade, uf: destinoEstado });
       if (ativo) {
         setRota(r);
+        setSemDistancia(!r);
         setCalculatingRoute(false);
       }
     }, 800);
@@ -214,13 +243,14 @@ const CriarAnuncioPage = () => {
             <p className="text-muted-foreground">Anuncie o caminhão com a rota que você vai fazer, ou a carga que precisa enviar. O anúncio aparece na hora para o outro lado.</p>
           </div>
 
-          <Tabs value={tipoAnuncio} onValueChange={(v) => setTipoAnuncio(v as "V" | "C")} className="mb-6">
-            <TabsList className="grid w-full grid-cols-2">
+          <Tabs value={tipoAnuncio} onValueChange={(v) => setTipoAnuncio(v as "V" | "C")}>
+            <TabsList className="mb-6 grid w-full grid-cols-2">
               <TabsTrigger value="V" className="gap-2"><Truck className="h-4 w-4" aria-hidden="true" />Tenho caminhão</TabsTrigger>
               <TabsTrigger value="C" className="gap-2"><Package className="h-4 w-4" aria-hidden="true" />Tenho carga</TabsTrigger>
             </TabsList>
-          </Tabs>
 
+          {/* C8: o formulário é o painel da aba ativa; antes a aba apontava para um painel que não existia. */}
+          <TabsContent value={tipoAnuncio} tabIndex={-1} className="mt-0">
           <form onSubmit={handleSubmit} className="space-y-6">
             <Card className="border-border shadow-card">
               <CardHeader>
@@ -385,7 +415,19 @@ const CriarAnuncioPage = () => {
                       </span>
                     </div>
                   )}
+                  {semDistancia && !calculatingRoute && (
+                    <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
+                      Não achamos a distância agora, mas você pode publicar assim mesmo. Para ver o valor de referência e o piso mínimo da ANTT, digite os quilômetros abaixo.
+                    </p>
+                  )}
                 </div>
+                {semDistancia && !calculatingRoute && (
+                  <div>
+                    <Label htmlFor="km-digitado">Distância da viagem em km (opcional)</Label>
+                    <Input id="km-digitado" type="number" min={1} max={KM_MAXIMO} step="any" inputMode="decimal" placeholder="480" className="mt-1" aria-describedby="km-dica" value={kmDigitado} onChange={(e) => setKmDigitado(e.target.value)} />
+                    <p id="km-dica" className="mt-1 text-xs text-muted-foreground">Conte só esta viagem, da coleta até a entrega. O número serve para esta conta e não aparece no anúncio.</p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -406,9 +448,35 @@ const CriarAnuncioPage = () => {
                     <Input id="data-fim" type="date" min={dataInicio || hoje} className="mt-1" required value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
                   </div>
                 </div>
-                {valorReferencia > 0 && (
+                {semDistancia && !calculatingRoute && (
+                  <p className="text-sm text-foreground">
+                    {kmInformado
+                      ? `Conta feita com ${kmInformado.toLocaleString("pt-BR")} km, distância informada por quem anuncia.`
+                      : "A distância não pôde ser calculada, então o piso mínimo da ANTT não foi conferido. Informe os quilômetros na parte Rota, acima."}
+                  </p>
+                )}
+                {valorReferencia > 0 && variaComEixos && (
+                  <div role="group" aria-labelledby="valor-por-eixos" className="rounded-lg border border-primary/30 bg-primary/5 p-[clamp(8px,40px-1.5rem,16px)]">
+                    <p id="valor-por-eixos" className="text-sm text-muted-foreground">
+                      Quantos eixos tem o caminhão, contando os suspensos? Escolha para usar o valor de referência.
+                    </p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {porEixos.map(({ eixos, valor }) => (
+                        <Button key={eixos} type="button" variant="outline" aria-pressed={eixosEscolhidos?.tipo === tipoVeiculo && eixosEscolhidos.eixos === eixos} className="h-auto max-md:h-auto min-h-11 whitespace-normal px-[min(0.25rem,4px)] border-primary font-semibold text-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => { setEixosEscolhidos({ tipo: tipoVeiculo, eixos }); setValorSugerido(String(valor)); }}>
+                          {/* Letra larga ou aumentada: o valor desce inteiro para a 2ª linha, dentro do quadro. */}
+                          <span><span className="whitespace-nowrap">{eixos} eixos ·</span> {formatarReais(valor)}</span>
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {valorReferencia > 0 && !variaComEixos && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
-                    <span className="text-sm text-muted-foreground">Referência da plataforma ({formatarValorKm(valorKm)})</span>
+                    <span className="text-sm text-muted-foreground">
+                      {referencia.subiuParaPiso
+                        ? `Piso mínimo da ANTT para esta viagem (${formatarReais(referencia.piso ?? 0)})`
+                        : `Referência da plataforma (${formatarValorKm(valorKm)})`}
+                    </span>
                     <Button type="button" variant="link" className="h-auto p-0 font-mono text-lg font-bold text-primary" onClick={() => setValorSugerido(String(valorReferencia))}>
                       Usar {formatarReais(valorReferencia)}
                     </Button>
@@ -416,16 +484,19 @@ const CriarAnuncioPage = () => {
                 )}
                 <div>
                   <Label htmlFor="valor">Valor (R$)</Label>
-                  <Input id="valor" type="number" min={0} inputMode="decimal" placeholder="8500" className="mt-1" value={valorSugerido} onChange={(e) => setValorSugerido(e.target.value)} />
+                  <Input id="valor" type="number" min={0} inputMode="decimal" placeholder="8500" className="mt-1" aria-describedby="aviso-piso" value={valorSugerido} onChange={(e) => setValorSugerido(e.target.value)} />
                 </div>
+                <AvisoPiso id="aviso-piso" valor={valorSugerido} pisos={pisosDoAviso} />
               </CardContent>
             </Card>
 
-            <Button type="submit" size="lg" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
+            <Button type="submit" size="lg" className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover" disabled={loading}>
               {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Plus className="h-5 w-5" aria-hidden="true" />}
               {loading ? "Publicando..." : "Publicar anúncio"}
             </Button>
           </form>
+          </TabsContent>
+          </Tabs>
         </div>
       </main>
       <Footer />

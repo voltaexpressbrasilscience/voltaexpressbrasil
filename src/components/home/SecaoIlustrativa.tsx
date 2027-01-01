@@ -6,6 +6,7 @@
  *   - Pesquisa: formulários de set/2024, 42 respostas (16 embarcadores, 26 motoristas) — mesma base do Hub.
  *   - Pesos do match: docs/MATCH.md e vt_match_config (35/20/15/15/10/5).
  */
+import SetaDoTrajeto from "@/components/SetaDoTrajeto";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowLeft, Truck, Package, Check, X, ExternalLink, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +50,7 @@ const Trecho = ({
       {sentido === "ida" ? "Ida" : "Volta"}
     </p>
     <p className="mb-4 text-lg font-bold text-foreground">
-      {de} <span className="text-muted-foreground" aria-label="para">→</span> {para}
+      {de} <SetaDoTrajeto className="text-muted-foreground" /> {para}
     </p>
     {children}
   </div>
@@ -114,7 +115,7 @@ const SecaoIlustrativa = ({ linkCaminhao, linkCarga }: Props) => (
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             Fonte: formulários de interesse da Volta Express, setembro de 2024 (16 embarcadores e 26 motoristas). Amostra pequena, sem valor estatístico.{" "}
-            <a href={LINKS.hubPesquisa} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary underline">
+            <a href={LINKS.hubPesquisa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center gap-1 font-medium text-primary underline">
               Ver a pesquisa completa <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           </span>
@@ -141,7 +142,7 @@ const SecaoIlustrativa = ({ linkCaminhao, linkCarga }: Props) => (
         </ul>
         <p className="mt-4 text-center text-xs text-muted-foreground">
           A nota só organiza a lista. Quem decide negociar são vocês, direto pelo WhatsApp.{" "}
-          <a href={LINKS.hubExplicacoes} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary underline">
+          <a href={LINKS.hubExplicacoes} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center gap-1 font-medium text-primary underline">
             Entenda o match <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
         </p>
@@ -149,7 +150,7 @@ const SecaoIlustrativa = ({ linkCaminhao, linkCarga }: Props) => (
 
       {/* 4. Chamada */}
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-        <Button asChild size="lg" className="min-h-12 w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90 sm:w-auto">
+        <Button asChild size="lg" className="min-h-12 w-full gap-2 bg-accent text-accent-foreground hover:bg-accent-hover sm:w-auto">
           <Link to={linkCaminhao}><Truck className="h-5 w-5" aria-hidden="true" />Tenho caminhão</Link>
         </Button>
         <Button asChild size="lg" variant="outline" className="min-h-12 w-full gap-2 border-primary text-primary hover:bg-primary/5 sm:w-auto">

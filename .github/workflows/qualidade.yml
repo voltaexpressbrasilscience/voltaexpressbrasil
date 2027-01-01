@@ -1,0 +1,54 @@
+name: qualidade
+
+on:
+  push:
+    branches: [main, develop, "developer-*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualidade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Download parado por 30 s: o Git desiste, e o checkout tenta de novo.
+      GIT_HTTP_LOW_SPEED_LIMIT: 1000
+      GIT_HTTP_LOW_SPEED_TIME: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tipos
+        run: npx --no-install tsc --noEmit -p tsconfig.app.json
+      - name: Testes
+        run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          # Valores falsos: o build só precisa que existam. O deploy usa os do Netlify.
+          VITE_SUPABASE_URL: http://localhost:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: chave-falsa-de-build
+      - name: Teto do pacote inicial
+        run: npm run check:pacote
+      - name: Instalar o Chromium do Playwright
+        run: npm run e2e:instalar
+      - name: Testes no navegador (banco simulado, sem rede externa)
+        run: npm run e2e
+      - name: Relatório dos testes de navegador
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright
+          path: playwright-report/
+          retention-days: 14

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { mensagemErro } from "@/lib/erros";
 import type { User, Session } from "@supabase/supabase-js";
 
 interface AuthContextType {
@@ -42,7 +44,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    // C6: sem rede, o Supabase mantém a sessão. A pessoa precisa saber que a conta continua aberta. O id evita 2 avisos em 2 toques.
+    if (error) toast.error("Você ainda não saiu da conta", { id: "sair", description: mensagemErro(error) });
   };
 
   return (
