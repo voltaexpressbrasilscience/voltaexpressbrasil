@@ -10,12 +10,22 @@ const criterios = [...mvp.matchAll(/^\| (C\d+) \| [^|]+ \| ([^|]+) \| ([^|]+) \|
   prova,
 }));
 
+/** A data dd/mm/aaaa existe no calendário? Recusa 99/99/2027 e 30/02/2027. */
+const dataReal = (texto: string) => {
+  const [dia, mes, ano] = texto.split("/").map(Number);
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  return data.getUTCDate() === dia && data.getUTCMonth() === mes - 1;
+};
+
 /** O que falta na prova de um critério que diz "Atende". O combinado: já na `main`, a data dd/mm/aaaa e o comando ou a execução entre crases. */
 const faltaNaProva = (prova: string) => {
   const falta: string[] = [];
   if (!/já na `main`/.test(prova) || /\b(não|nem|falta\w*)\b[^.;]*`main`/i.test(prova)) falta.push("main");
-  if (!/\b\d{2}\/\d{2}\/\d{4}\b/.test(prova)) falta.push("data");
-  if (!/`(?!main`)[^`]+`/.test(prova)) falta.push("comando");
+  const datas = prova.match(/\b\d{2}\/\d{2}\/\d{4}\b/g) ?? [];
+  if (!datas.length || !datas.every(dataReal)) falta.push("data");
+  // Os trechos entre crases são os de posição ímpar; o que fica entre duas `main` não conta.
+  const comandos = prova.split("`").filter((trecho, i) => i % 2 === 1 && trecho.trim() && trecho !== "main");
+  if (!comandos.length) falta.push("comando");
   return falta;
 };
 
@@ -40,6 +50,9 @@ describe("docs/MVP.md", () => {
     ["já na `main`: `npm run e2e` passou", ["data"]],
     ["ainda não está já na `main`; em 05/01/2027, `npm run e2e` passou", ["main"]],
     ["em 05/01/2027, `npm run e2e` passou; falta entrar na `main`", ["main"]],
+    ["já na `main`, em 99/99/2027: `npm run e2e` passou", ["data"]],
+    ["já na `main`, em 30/02/2027: `npm run e2e` passou", ["data"]],
+    ["já na `main` em 05/01/2027 e na `main` de novo", ["comando"]],
     ["a seção acima", ["main", "data", "comando"]],
   ])("prova %j: falta %j", (prova, falta) => {
     expect(faltaNaProva(prova)).toEqual(falta);
