@@ -53,10 +53,22 @@ for (const width of [320, 375, 390, 1280]) {
     await semFalhas(page);
 
     const cinco = page.getByRole("button", { name: /^5 eixos/ });
-    const quadro = await page.getByRole("group", { name: /Quantos eixos/ }).boundingBox();
-    const botao = await cinco.boundingBox();
-    expect(botao.height).toBeGreaterThanOrEqual(44);
-    expect(botao.x + botao.width).toBeLessThanOrEqual(quadro.x + quadro.width - 16);
+    // A letra de reserva do Linux é mais larga que a do Windows; a 150%, o valor desce para a 2ª linha.
+    for (const [onde, css] of [
+      ["letra do site", "html {}"],
+      ["letra larga", '* { font-family: Verdana, "DejaVu Sans", sans-serif !important }'],
+      ["letra a 150%", "html { font-size: 150% !important }"],
+      ["letra larga a 150%", 'html { font-size: 150% !important } * { font-family: Verdana, "DejaVu Sans", sans-serif !important }'],
+    ]) {
+      const estilo = await page.addStyleTag({ content: css });
+      // Até onde o botão pode ir: a borda de dentro do quadro, sem o respiro.
+      const limite = await page.getByRole("group", { name: /Quantos eixos/ }).evaluate((g) => g.getBoundingClientRect().right - parseFloat(getComputedStyle(g).paddingRight));
+      const botao = await cinco.boundingBox();
+      expect(botao.height, onde).toBeGreaterThanOrEqual(44);
+      expect(botao.x + botao.width, onde).toBeLessThanOrEqual(limite);
+      expect(await cinco.evaluate((b) => b.scrollWidth - b.clientWidth), `texto dentro do botão, ${onde}`).toBeLessThanOrEqual(0);
+      await estilo.evaluate((e) => e.remove());
+    }
 
     await cinco.click();
     await expect(valor).toHaveValue("3940");
